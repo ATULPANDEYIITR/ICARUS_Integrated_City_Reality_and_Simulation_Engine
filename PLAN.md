@@ -10,12 +10,13 @@
 - [x] Reassign trips around closed roads when an alternative directed path exists.
 - [x] Report served/unserved trips, unreachable OD pairs, road-link volumes, and network indicators.
 - [x] Retain backward-compatible legacy road-link demand mode.
-- [x] Add unit/integration tests and CLI smoke tests for both traffic modes.
+- [x] Add optional road-to-road turn restrictions and fixed turn penalties.
+- [x] Exclude prohibited turns from OD route search.
+- [x] Include demand-weighted turn delay in OD travel-time reporting.
+- [x] Add tests for turn penalties, prohibited turns, and invalid road-pair topology.
 - [x] Document scenario formats, routing assumptions, output metrics, and limitations.
 - [x] Push implementation to main and confirm the backup branch remains unchanged.
-- [x] Verify the OD-routing build and tests on hosted Ubuntu.
-- [ ] Verify the OD-routing build and tests on hosted Windows; its job is currently configuring.
-- [ ] Verify the OD-routing build and tests on hosted macOS; its job is queued.
+- [ ] Verify version 1.3.0 build and tests on hosted Ubuntu, Windows, and macOS.
 - [ ] Complete a fresh network clone and README-only rebuild; the execution environment cannot resolve github.com.
 - [ ] Publish a release tag; the connected GitHub operations do not expose tag/release creation.
 
@@ -23,8 +24,9 @@
 
 1. **Legacy mode:** independent hourly demand on each road link when no OD rows are supplied.
 2. **OD mode:** directed shortest-path assignment with congestion-sensitive link costs, 12 deterministic method-of-successive-averages iterations per hour, and rerouting around unavailable roads.
-3. **Reporting:** requested, served, and unserved OD trips; unreachable pairs; assigned road-link volume; congestion; capacity availability; service coverage.
-4. **Model boundaries:** no intersection/signal model, turn restrictions, queues, spillback, stochastic route choice, demand elasticity, mode choice, live feeds, or within-hour dynamics.
+3. **Turn model:** optional rules for ordered pairs of roads; each rule can add a fixed penalty or prohibit the turn. Road-link-state routing ensures turn rules are evaluated using the incoming road.
+4. **Reporting:** requested, served, and unserved OD trips; unreachable pairs; assigned road-link volume; total turn delay; congestion; capacity availability; service coverage.
+5. **Model boundaries:** fixed turn penalties only. No signal timing, junction capacity, queues, spillback, stochastic route choice, demand elasticity, mode choice, live feeds, or within-hour dynamics. Road capacity remains a travel-time input, not a hard flow constraint.
 
 ## Scope decisions
 

@@ -2,10 +2,11 @@
 
 ## Current state
 
-ICARUS 1.2.0 OD network assignment is pushed to main.
+ICARUS 1.3.0 road-turn modelling is pushed to main.
 
-- Main commit: 152537e43f7b9e40265d781224e8e55a1216c0d6
-- Implementation commit message: feat: add origin destination network traffic assignment
+- Main commit: 9239b5e38983002a7f89652cccadf8e245eb668b
+- Commit message: feat: add road turn restrictions and junction delay modelling
+- Previous implementation: 1.2.0 OD network assignment
 - Original backup branch: backup-before-agent
 - Original preserved commit: 90eb4c71f72e24056f402497f3553e9bf5a40bae
 
@@ -13,39 +14,42 @@ ICARUS 1.2.0 OD network assignment is pushed to main.
 
 - Deterministic C++17 simulation engine and strict CSV scenario loader.
 - Legacy road-link demand mode and optional hourly demand profile.
-- Optional od_demand.csv with unique OD IDs, origin/destination zone validation, finite trip bounds, and a 10,000-row input limit.
-- Directed adjacency indexing and Dijkstra shortest-path routing.
-- Congestion-sensitive BPR-style route costs.
-- Twelve deterministic assignment iterations per simulated hour using method of successive averages.
-- Rerouting around a closed direct road when another directed path exists.
-- Unserved trip counts and unreachable OD-pair reporting when no directed path exists.
-- Road-link flow volumes, served/unserved OD trips, total OD demand, capacity availability, congestion and existing service coverage indicators.
-- Separate data/network_demo scenario with an example direct-corridor closure.
-- New OD assignment tests and a second CLI smoke test.
-- README, architecture guide, scenario format, changelog, and CMake version updated to 1.2.0.
+- Optional OD demand matrix with unique IDs, zone validation, and a 10,000-row input limit.
+- Directed, congestion-sensitive shortest-path routing and twelve deterministic assignment iterations per simulated hour.
+- Rerouting around closed roads and reporting of unreachable OD demand.
+- Optional turn_restrictions.csv with ordered from-road/to-road pairs.
+- Turn rules validate unique IDs, unique road pairs, known road references, and matching junction endpoints.
+- Legal turns may add fixed delay; prohibited turns are omitted from path search.
+- The route search tracks the incoming road so a movement rule is applied to the correct road pair.
+- Turn delay is updated using the same method-of-successive-averages step as road flow.
+- JSON reports turn_restrictions_enabled and total_turn_delay_vehicle_minutes. OD demand-weighted travel time includes the assigned turn delay.
+- Tests cover turn penalties, prohibited turns, the resulting unserved OD demand, and invalid non-adjacent road pairs.
+- README, architecture guide, scenario format, changelog, and CMake version updated to 1.3.0.
 
 ## Verification
 
-- Hosted CI run 51231175384 for commit 152537e43f7b9e40265d781224e8e55a1216c0d6:
-  - Ubuntu: configure, build, all tests passed.
-  - Windows: configure was in progress at the last status check.
+- GitHub Actions run 51233767156 for commit 9239b5e38983002a7f89652cccadf8e245eb668b:
+  - Windows: job started; configure/build/test conclusions not yet available.
+  - Ubuntu: job started; configure/build/test conclusions not yet available.
   - macOS: queued at the last status check.
-- The OD test fixture was independently checked against the expected route shift: direct West-East link before closure; West-Central-East alternative during closure; three West-origin pairs unreachable when all West outbound links are closed.
-- Earlier full 1.0 hosted CI run 51227412338 passed on Ubuntu, Windows, and macOS.
-- A fresh clone is still unavailable because this execution environment cannot resolve github.com. Hosted Actions checks out the pushed repository source for CI.
+- Previous 1.2.0 run 51231175384 completed Ubuntu and Windows successfully; macOS remained queued before a later push cancelled the run.
+- Previous full 1.0 CI run 51227412338 passed on Ubuntu, Windows, and macOS.
+- A fresh clone remains unavailable because this execution environment cannot resolve github.com. Hosted Actions checks out the pushed repository source for CI.
 
 ## Metric interpretation and limitations
 
 - OD trip counts are not the same as link volume: one trip contributes to every road link it traverses.
-- Unserved OD trips are demands for which no directed path is available during that hour.
-- Network capacity availability is link-weighted capacity availability, not end-to-end maximum flow.
+- Unserved OD trips are demands for which no legal directed path is available during that hour.
+- total_turn_delay_vehicle_minutes is the sum of assigned turn minutes multiplied by the corresponding trips, after the assignment averaging step.
+- demand_weighted_travel_time_minutes includes link travel time and turn penalties in OD mode.
 - Twelve MSA iterations provide a deterministic simplified assignment approximation, not a calibrated traffic equilibrium.
-- The model does not include signals, intersections, queues, spillback, turn penalties, stochastic choice, mode choice, or within-hour dynamics.
+- Turn penalties are fixed values; signal timing and capacity-responsive junction delay are not modelled.
+- The model does not include queues, spillback, stochastic choice, mode choice, or within-hour dynamics.
 - Road capacities affect travel-time cost but are not hard flow constraints.
 - ICARUS remains a local CLI and does not integrate live feeds, GIS, or dispatch controls.
 
 ## Remaining work
 
-- Confirm the Windows and macOS hosted CI jobs for 1.2.0.
+- Confirm the Ubuntu, Windows, and macOS hosted CI jobs for 1.3.0.
 - Repeat the documented clean-clone build when GitHub DNS/network access is available.
 - Create a release tag only when tag-capable GitHub write access is available.
