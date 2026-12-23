@@ -1,7 +1,5 @@
 #include "icarus/scenario.hpp"
-
 #include "csv.hpp"
-
 #include <array>
 #include <cmath>
 #include <limits>
@@ -11,203 +9,100 @@
 
 namespace icarus {
 namespace {
-
-const std::vector<std::string> zone_columns = {"id", "name", "population", "service_capacity", "baseline_risk"};
-const std::vector<std::string> road_columns = {
-    "id", "from_zone", "to_zone", "capacity_vehicles", "free_flow_minutes", "baseline_demand"};
-const std::vector<std::string> disruption_columns = {
-    "id", "road_id", "start_step", "end_step", "capacity_factor", "description"};
-const std::vector<std::string> demand_profile_columns = {"hour", "multiplier"};
-
-const std::string& field(const detail::CsvTable& table, const std::vector<std::string>& row,
-                         const std::string& column) {
-    return row.at(table.columns.at(column));
+const std::vector<std::string> zone_columns={"id","name","population","service_capacity","baseline_risk"};
+const std::vector<std::string> road_columns={"id","from_zone","to_zone","capacity_vehicles","free_flow_minutes","baseline_demand"};
+const std::vector<std::string> event_columns={"id","road_id","start_step","end_step","capacity_factor","description"};
+const std::vector<std::string> profile_columns={"hour","multiplier"};
+const std::vector<std::string> od_columns={"id","origin_zone","destination_zone","trips_per_hour"};
+const std::string& field(const detail::CsvTable& t,const std::vector<std::string>& r,const std::string& c){return r.at(t.columns.at(c));}
+long long parse_integer(const std::string& v,const std::string& n,const std::filesystem::path& p){
+    std::size_t used=0; long long x=0; try{x=std::stoll(v,&used);}catch(...){throw std::runtime_error(p.string()+": invalid integer for '"+n+"': "+v);}
+    if(used!=v.size()||x<0) throw std::runtime_error(p.string()+": expected non-negative integer for '"+n+"'");
+    return x;
 }
-
-long long parse_integer(const std::string& value, const std::string& field_name,
-                        const std::filesystem::path& path) {
-    std::size_t consumed = 0;
-    long long result = 0;
-    try {
-        result = std::stoll(value, &consumed);
-    } catch (const std::exception&) {
-        throw std::runtime_error(path.string() + ": invalid integer for '" + field_name + "': " + value);
-    }
-    if (consumed != value.size() || result < 0) {
-        throw std::runtime_error(path.string() + ": expected a non-negative integer for '" + field_name + "'");
-    }
-    return result;
+double parse_number(const std::string& v,const std::string& n,const std::filesystem::path& p){
+    std::size_t used=0; double x=0; try{x=std::stod(v,&used);}catch(...){throw std::runtime_error(p.string()+": invalid number for '"+n+"': "+v);}
+    if(used!=v.size()||!std::isfinite(x)) throw std::runtime_error(p.string()+": expected finite number for '"+n+"'");
+    return x;
 }
-
-double parse_number(const std::string& value, const std::string& field_name,
-                    const std::filesystem::path& path) {
-    std::size_t consumed = 0;
-    double result = 0.0;
-    try {
-        result = std::stod(value, &consumed);
-    } catch (const std::exception&) {
-        throw std::runtime_error(path.string() + ": invalid number for '" + field_name + "': " + value);
-    }
-    if (consumed != value.size() || !std::isfinite(result)) {
-        throw std::runtime_error(path.string() + ": expected a finite number for '" + field_name + "'");
-    }
-    return result;
+void require_text(const std::string& v,const std::string& n,const std::filesystem::path& p){if(v.empty())throw std::runtime_error(p.string()+": field '"+n+"' must not be empty");}
+std::size_t as_size(long long v,const std::string& n,const std::filesystem::path& p){
+    if(static_cast<unsigned long long>(v)>static_cast<unsigned long long>(std::numeric_limits<std::size_t>::max()))throw std::runtime_error(p.string()+": '"+n+"' too large");
+    return static_cast<std::size_t>(v);
 }
-
-void require_text(const std::string& value, const std::string& field_name,
-                  const std::filesystem::path& path) {
-    if (value.empty()) {
-        throw std::runtime_error(path.string() + ": field '" + field_name + "' must not be empty");
-    }
 }
-
-std::size_t as_size(long long value, const std::string& field_name, const std::filesystem::path& path) {
-    if (static_cast<unsigned long long>(value) >
-        static_cast<unsigned long long>(std::numeric_limits<std::size_t>::max())) {
-        throw std::runtime_error(path.string() + ": value for '" + field_name + "' is too large");
+Scenario load_scenario(const std::filesystem::path& directory){
+    if(!std::filesystem::is_directory(directory))throw std::runtime_error("Scenario directory does not exist: "+directory.string());
+    const auto zp=directory/"zones.csv", rp=directory/"roads.csv", ep=directory/"events.csv";
+    const auto pp=directory/"demand_profile.csv", op=directory/"od_demand.csv";
+    const auto zt=detail::read_csv(zp,zone_columns), rt=detail::read_csv(rp,road_columns), et=detail::read_csv(ep,event_columns);
+    Scenario s; s.name=directory.filename().string(); if(s.name.empty())s.name="scenario";
+    if(std::filesystem::exists(pp)){
+        const auto t=detail::read_csv(pp,profile_columns);
+        if(t.rows.size()!=24)throw std::runtime_error(pp.string()+": exactly 24 hourly rows are required");
+        std::array<bool,24> seen{};
+        for(const auto& r:t.rows){
+            const auto h=parse_integer(field(t,r,"hour"),"hour",pp); if(h>23)throw std::runtime_error(pp.string()+": hour must be 0..23");
+            const auto i=static_cast<std::size_t>(h); if(seen[i])throw std::runtime_error(pp.string()+": duplicate hour "+std::to_string(h));
+            const double m=parse_number(field(t,r,"multiplier"),"multiplier",pp); if(m<0||m>10)throw std::runtime_error(pp.string()+": multiplier must be 0..10");
+            s.hourly_demand_multipliers[i]=m; seen[i]=true;
+        } s.demand_profile_source="csv";
     }
-    return static_cast<std::size_t>(value);
-}
-
-}  // namespace
-
-Scenario load_scenario(const std::filesystem::path& directory) {
-    if (!std::filesystem::is_directory(directory)) {
-        throw std::runtime_error("Scenario directory does not exist: " + directory.string());
+    std::unordered_set<std::string> zone_ids; long long population=0;
+    for(const auto& r:zt.rows){
+        Zone z; z.id=field(zt,r,"id"); z.name=field(zt,r,"name"); require_text(z.id,"id",zp); require_text(z.name,"name",zp);
+        if(!zone_ids.insert(z.id).second)throw std::runtime_error(zp.string()+": duplicate zone id '"+z.id+"'");
+        z.population=parse_integer(field(zt,r,"population"),"population",zp);
+        z.service_capacity=parse_integer(field(zt,r,"service_capacity"),"service_capacity",zp);
+        z.baseline_risk=parse_number(field(zt,r,"baseline_risk"),"baseline_risk",zp);
+        if(z.population>1000000000LL||z.service_capacity>1000000000LL||z.baseline_risk<0||z.baseline_risk>1)
+            throw std::runtime_error(zp.string()+": zone values outside supported range");
+        if(population>std::numeric_limits<long long>::max()-z.population)throw std::runtime_error(zp.string()+": population total overflow");
+        population+=z.population; s.zones.push_back(std::move(z));
     }
-
-    const auto zones_path = directory / "zones.csv";
-    const auto roads_path = directory / "roads.csv";
-    const auto events_path = directory / "events.csv";
-    const auto demand_profile_path = directory / "demand_profile.csv";
-    const auto zones_table = detail::read_csv(zones_path, zone_columns);
-    const auto roads_table = detail::read_csv(roads_path, road_columns);
-    const auto events_table = detail::read_csv(events_path, disruption_columns);
-
-    Scenario scenario;
-    scenario.name = directory.filename().string();
-    if (scenario.name.empty()) {
-        scenario.name = "scenario";
-    }
-
-    if (std::filesystem::exists(demand_profile_path)) {
-        const auto profile_table = detail::read_csv(demand_profile_path, demand_profile_columns);
-        if (profile_table.rows.size() != 24) {
-            throw std::runtime_error(demand_profile_path.string() + ": exactly 24 hourly rows are required");
-        }
-        std::array<bool, 24> seen_hours{};
-        for (const auto& row : profile_table.rows) {
-            const auto hour_value = parse_integer(field(profile_table, row, "hour"), "hour", demand_profile_path);
-            if (hour_value > 23) {
-                throw std::runtime_error(demand_profile_path.string() + ": hour must be between 0 and 23");
-            }
-            const auto hour = static_cast<std::size_t>(hour_value);
-            if (seen_hours[hour]) {
-                throw std::runtime_error(demand_profile_path.string() + ": duplicate hour " + std::to_string(hour));
-            }
-            const double multiplier = parse_number(
-                field(profile_table, row, "multiplier"), "multiplier", demand_profile_path);
-            if (multiplier < 0.0 || multiplier > 10.0) {
-                throw std::runtime_error(demand_profile_path.string() + ": multiplier must be between 0 and 10");
-            }
-            scenario.hourly_demand_multipliers[hour] = multiplier;
-            seen_hours[hour] = true;
-        }
-        scenario.demand_profile_source = "csv";
-    }
-
-    std::unordered_set<std::string> zone_ids;
-    long long population_total = 0;
-    for (const auto& row : zones_table.rows) {
-        Zone zone;
-        zone.id = field(zones_table, row, "id");
-        zone.name = field(zones_table, row, "name");
-        require_text(zone.id, "id", zones_path);
-        require_text(zone.name, "name", zones_path);
-        if (!zone_ids.insert(zone.id).second) {
-            throw std::runtime_error(zones_path.string() + ": duplicate zone id '" + zone.id + "'");
-        }
-        zone.population = parse_integer(field(zones_table, row, "population"), "population", zones_path);
-        zone.service_capacity = parse_integer(field(zones_table, row, "service_capacity"), "service_capacity", zones_path);
-        zone.baseline_risk = parse_number(field(zones_table, row, "baseline_risk"), "baseline_risk", zones_path);
-        if (zone.population > 1000000000LL || zone.service_capacity > 1000000000LL) {
-            throw std::runtime_error(zones_path.string() + ": population and service capacity must not exceed 1,000,000,000");
-        }
-        if (zone.baseline_risk < 0.0 || zone.baseline_risk > 1.0) {
-            throw std::runtime_error(zones_path.string() + ": baseline_risk must be between 0 and 1");
-        }
-        if (population_total > std::numeric_limits<long long>::max() - zone.population) {
-            throw std::runtime_error(zones_path.string() + ": total population overflows supported range");
-        }
-        population_total += zone.population;
-        scenario.zones.push_back(std::move(zone));
-    }
-    if (scenario.zones.empty()) {
-        throw std::runtime_error(zones_path.string() + ": at least one zone is required");
-    }
-
+    if(s.zones.empty())throw std::runtime_error(zp.string()+": at least one zone is required");
     std::unordered_set<std::string> road_ids;
-    for (const auto& row : roads_table.rows) {
-        Road road;
-        road.id = field(roads_table, row, "id");
-        road.from_zone = field(roads_table, row, "from_zone");
-        road.to_zone = field(roads_table, row, "to_zone");
-        require_text(road.id, "id", roads_path);
-        require_text(road.from_zone, "from_zone", roads_path);
-        require_text(road.to_zone, "to_zone", roads_path);
-        if (!road_ids.insert(road.id).second) {
-            throw std::runtime_error(roads_path.string() + ": duplicate road id '" + road.id + "'");
-        }
-        if (zone_ids.count(road.from_zone) == 0 || zone_ids.count(road.to_zone) == 0) {
-            throw std::runtime_error(roads_path.string() + ": road '" + road.id + "' references an unknown zone");
-        }
-        if (road.from_zone == road.to_zone) {
-            throw std::runtime_error(roads_path.string() + ": road '" + road.id + "' cannot connect a zone to itself");
-        }
-        road.capacity_vehicles = parse_number(field(roads_table, row, "capacity_vehicles"), "capacity_vehicles", roads_path);
-        road.free_flow_minutes = parse_number(field(roads_table, row, "free_flow_minutes"), "free_flow_minutes", roads_path);
-        road.baseline_demand = parse_number(field(roads_table, row, "baseline_demand"), "baseline_demand", roads_path);
-        if (road.capacity_vehicles <= 0.0 || road.capacity_vehicles > 1000000000.0 ||
-            road.free_flow_minutes <= 0.0 || road.free_flow_minutes > 1000000.0 ||
-            road.baseline_demand < 0.0 || road.baseline_demand > 1000000000.0) {
-            throw std::runtime_error(roads_path.string() + ": road capacity and travel time must be positive; demand must be non-negative and values within supported limits");
-        }
-        scenario.roads.push_back(std::move(road));
+    for(const auto& r:rt.rows){
+        Road x; x.id=field(rt,r,"id"); x.from_zone=field(rt,r,"from_zone"); x.to_zone=field(rt,r,"to_zone");
+        require_text(x.id,"id",rp); require_text(x.from_zone,"from_zone",rp); require_text(x.to_zone,"to_zone",rp);
+        if(!road_ids.insert(x.id).second)throw std::runtime_error(rp.string()+": duplicate road id '"+x.id+"'");
+        if(!zone_ids.count(x.from_zone)||!zone_ids.count(x.to_zone)||x.from_zone==x.to_zone)throw std::runtime_error(rp.string()+": road '"+x.id+"' has invalid zone references");
+        x.capacity_vehicles=parse_number(field(rt,r,"capacity_vehicles"),"capacity_vehicles",rp);
+        x.free_flow_minutes=parse_number(field(rt,r,"free_flow_minutes"),"free_flow_minutes",rp);
+        x.baseline_demand=parse_number(field(rt,r,"baseline_demand"),"baseline_demand",rp);
+        if(x.capacity_vehicles<=0||x.capacity_vehicles>1e9||x.free_flow_minutes<=0||x.free_flow_minutes>1e6||x.baseline_demand<0||x.baseline_demand>1e9)
+            throw std::runtime_error(rp.string()+": road values outside supported range");
+        s.roads.push_back(std::move(x));
     }
-    if (scenario.roads.empty()) {
-        throw std::runtime_error(roads_path.string() + ": at least one road is required");
+    if(s.roads.empty())throw std::runtime_error(rp.string()+": at least one road is required");
+    if(std::filesystem::exists(op)){
+        const auto t=detail::read_csv(op,od_columns);
+        if(t.rows.size()>10000)throw std::runtime_error(op.string()+": at most 10,000 OD demand rows are supported");
+        std::unordered_set<std::string> ids;
+        for(const auto& r:t.rows){
+            OriginDestinationDemand d; d.id=field(t,r,"id"); d.origin_zone=field(t,r,"origin_zone"); d.destination_zone=field(t,r,"destination_zone");
+            require_text(d.id,"id",op); require_text(d.origin_zone,"origin_zone",op); require_text(d.destination_zone,"destination_zone",op);
+            if(!ids.insert(d.id).second)throw std::runtime_error(op.string()+": duplicate OD id '"+d.id+"'");
+            if(!zone_ids.count(d.origin_zone)||!zone_ids.count(d.destination_zone)||d.origin_zone==d.destination_zone)
+                throw std::runtime_error(op.string()+": OD '"+d.id+"' has invalid zone references");
+            d.trips_per_hour=parse_number(field(t,r,"trips_per_hour"),"trips_per_hour",op);
+            if(d.trips_per_hour<0||d.trips_per_hour>1e9)throw std::runtime_error(op.string()+": trips_per_hour must be 0..1,000,000,000");
+            s.od_demands.push_back(std::move(d));
+        }
     }
-
     std::unordered_set<std::string> event_ids;
-    for (const auto& row : events_table.rows) {
-        Disruption event;
-        event.id = field(events_table, row, "id");
-        event.road_id = field(events_table, row, "road_id");
-        event.description = field(events_table, row, "description");
-        require_text(event.id, "id", events_path);
-        require_text(event.road_id, "road_id", events_path);
-        require_text(event.description, "description", events_path);
-        if (!event_ids.insert(event.id).second) {
-            throw std::runtime_error(events_path.string() + ": duplicate event id '" + event.id + "'");
-        }
-        if (road_ids.count(event.road_id) == 0) {
-            throw std::runtime_error(events_path.string() + ": event '" + event.id + "' references an unknown road");
-        }
-        const auto start = parse_integer(field(events_table, row, "start_step"), "start_step", events_path);
-        const auto end = parse_integer(field(events_table, row, "end_step"), "end_step", events_path);
-        if (end <= start) {
-            throw std::runtime_error(events_path.string() + ": event end_step must be greater than start_step");
-        }
-        event.start_step = as_size(start, "start_step", events_path);
-        event.end_step = as_size(end, "end_step", events_path);
-        event.capacity_factor = parse_number(field(events_table, row, "capacity_factor"), "capacity_factor", events_path);
-        if (event.capacity_factor < 0.0 || event.capacity_factor > 1.0) {
-            throw std::runtime_error(events_path.string() + ": capacity_factor must be between 0 and 1");
-        }
-        scenario.disruptions.push_back(std::move(event));
+    for(const auto& r:et.rows){
+        Disruption e; e.id=field(et,r,"id"); e.road_id=field(et,r,"road_id"); e.description=field(et,r,"description");
+        require_text(e.id,"id",ep); require_text(e.road_id,"road_id",ep); require_text(e.description,"description",ep);
+        if(!event_ids.insert(e.id).second)throw std::runtime_error(ep.string()+": duplicate event id '"+e.id+"'");
+        if(!road_ids.count(e.road_id))throw std::runtime_error(ep.string()+": event '"+e.id+"' references unknown road");
+        const auto start=parse_integer(field(et,r,"start_step"),"start_step",ep), end=parse_integer(field(et,r,"end_step"),"end_step",ep);
+        if(end<=start)throw std::runtime_error(ep.string()+": event end_step must exceed start_step");
+        e.start_step=as_size(start,"start_step",ep); e.end_step=as_size(end,"end_step",ep);
+        e.capacity_factor=parse_number(field(et,r,"capacity_factor"),"capacity_factor",ep);
+        if(e.capacity_factor<0||e.capacity_factor>1)throw std::runtime_error(ep.string()+": capacity_factor must be 0..1");
+        s.disruptions.push_back(std::move(e));
     }
-
-    return scenario;
+    return s;
 }
-
-}  // namespace icarus
+} // namespace icarus

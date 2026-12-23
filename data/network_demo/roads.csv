@@ -1,0 +1,7 @@
+id,from_zone,to_zone,capacity_vehicles,free_flow_minutes,baseline_demand
+R_AB,A,B,800,8,0
+R_BC,B,C,800,10,0
+R_AC,A,C,500,15,0
+R_BD,B,D,600,7,0
+R_DC,D,C,600,7,0
+R_AD,A,D,250,30,0

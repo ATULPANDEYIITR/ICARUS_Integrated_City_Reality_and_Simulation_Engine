@@ -1,0 +1,6 @@
+id,origin_zone,destination_zone,trips_per_hour
+OD_AC,A,C,300
+OD_AB,A,B,120
+OD_BC,B,C,100
+OD_BD,B,D,60
+OD_AD,A,D,30

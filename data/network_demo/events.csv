@@ -1,0 +1,2 @@
+id,road_id,start_step,end_step,capacity_factor,description
+E_AC,R_AC,2,4,0,"Scheduled closure of the direct West-East corridor"

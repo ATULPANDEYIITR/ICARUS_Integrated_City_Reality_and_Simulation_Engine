@@ -1,89 +1,60 @@
 # Scenario input format
 
-A scenario directory contains three required UTF-8 CSV files and one optional file. Headers are required and may appear in any order. Column names are case-sensitive. Every data row must have the same number of fields as the header.
+Required UTF-8 CSV files: `zones.csv`, `roads.csv`, `events.csv`. Optional: `demand_profile.csv`, `od_demand.csv`. Headers are case-sensitive and may appear in any order.
 
-## `zones.csv`
+## zones.csv
 
-| Column | Type | Rules |
-| --- | --- | --- |
-| `id` | string | Required, unique zone identifier. |
-| `name` | string | Required display name. |
-| `population` | integer | 0 to 1,000,000,000. |
-| `service_capacity` | integer | 0 to 1,000,000,000 people per hour. |
-| `baseline_risk` | number | Finite value from 0 to 1. |
+| Column | Rules |
+|---|---|
+| id | Required, unique zone ID. |
+| name | Required zone name. |
+| population | Integer 0 to 1,000,000,000. |
+| service_capacity | Integer 0 to 1,000,000,000. |
+| baseline_risk | Finite number 0 to 1. |
 
-At least one zone is required.
+## roads.csv
 
-## `roads.csv`
+| Column | Rules |
+|---|---|
+| id | Required, unique road ID. |
+| from_zone / to_zone | Different declared zone IDs. Link direction is from to to. |
+| capacity_vehicles | Positive, at most 1,000,000,000 per hour. |
+| free_flow_minutes | Positive, at most 1,000,000 minutes. |
+| baseline_demand | Legacy-mode link demand, 0 to 1,000,000,000. |
 
-| Column | Type | Rules |
-| --- | --- | --- |
-| `id` | string | Required, unique road identifier. |
-| `from_zone` | string | Must reference a declared zone. |
-| `to_zone` | string | Must reference a different declared zone. |
-| `capacity_vehicles` | number | Greater than 0 and at most 1,000,000,000 vehicles/hour. |
-| `free_flow_minutes` | number | Greater than 0 and at most 1,000,000 minutes. |
-| `baseline_demand` | number | 0 to 1,000,000,000 vehicles/hour. |
+## events.csv
 
-At least one road is required.
+| Column | Rules |
+|---|---|
+| id | Required, unique event ID. |
+| road_id | Existing road ID. |
+| start_step / end_step | Non-negative start-inclusive and end-exclusive interval; end must exceed start. |
+| capacity_factor | 0 to 1; zero closes the road. |
+| description | Required text. |
 
-## `events.csv`
+Overlapping event capacity factors are multiplied.
 
-| Column | Type | Rules |
-| --- | --- | --- |
-| `id` | string | Required, unique event identifier. |
-| `road_id` | string | Must reference a declared road. |
-| `start_step` | integer | Non-negative, inclusive first step. |
-| `end_step` | integer | Greater than `start_step`, exclusive final step. |
-| `capacity_factor` | number | 0 to 1; zero closes the road. |
-| `description` | string | Required event description. |
+## demand_profile.csv
 
-An empty event list is represented by a header-only `events.csv` file. If multiple events affect a road in the same step, their capacity factors are multiplied.
+Exactly 24 rows are required, with hours 0 through 23 exactly once and finite multipliers from 0 to 10. If absent, the built-in profile is used.
 
-## Optional `demand_profile.csv`
+## od_demand.csv
 
-This file overrides the built-in hourly demand curve. It must contain exactly 24 rows, one for each hour of the day.
+When non-empty, enables directed OD network assignment. Up to 10,000 rows are supported.
 
-| Column | Type | Rules |
-| --- | --- | --- |
-| `hour` | integer | Exactly one row for each hour from 0 through 23. |
-| `multiplier` | number | Finite value from 0 to 10. Multiplies each road's baseline demand for that hour. |
+| Column | Rules |
+|---|---|
+| id | Required, unique demand record ID. |
+| origin_zone / destination_zone | Different declared zone IDs. |
+| trips_per_hour | Finite value 0 to 1,000,000,000 before hourly scaling. |
 
 Example:
 
 ```csv
-hour,multiplier
-0,0.65
-1,0.65
-2,0.65
-3,0.65
-4,0.65
-5,0.65
-6,0.95
-7,1.35
-8,1.35
-9,1.35
-10,0.95
-11,0.95
-12,0.95
-13,0.95
-14,0.95
-15,0.95
-16,1.45
-17,1.45
-18,1.45
-19,0.95
-20,0.95
-21,0.95
-22,0.80
-23,0.80
+id,origin_zone,destination_zone,trips_per_hour
+OD_AC,A,C,300
+OD_AB,A,B,120
+OD_BC,B,C,100
 ```
 
-If the file is absent, the built-in demand profile is preserved for compatibility. The JSON report records whether the profile came from the built-in defaults or the scenario CSV file.
-
-## CSV rules
-
-- Commas, quotes, and escaped quotes (`""`) inside a cell must use standard CSV double quoting.
-- Multiline quoted cells are not supported.
-- Empty required values, duplicate identifiers, invalid numeric values, duplicate or missing demand-profile hours, and unknown references fail scenario loading with a file-specific error.
-- Do not place secrets or personal data in scenario files.
+If no directed path is available, trips are counted as unserved. Omit the file or leave it header-only for legacy link-demand mode.

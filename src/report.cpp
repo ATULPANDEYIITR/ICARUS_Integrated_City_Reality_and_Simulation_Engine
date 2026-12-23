@@ -1,171 +1,65 @@
 #include "icarus/report.hpp"
-
 #include <fstream>
 #include <iomanip>
 #include <sstream>
 #include <stdexcept>
 #include <system_error>
 
-namespace icarus {
-namespace {
-
-std::string escape_json(const std::string& value) {
-    std::ostringstream escaped;
-    for (const char raw_character : value) {
-        const auto character = static_cast<unsigned char>(raw_character);
-        switch (character) {
-            case '"': escaped << "\\\""; break;
-            case '\\': escaped << "\\\\"; break;
-            case '\b': escaped << "\\b"; break;
-            case '\f': escaped << "\\f"; break;
-            case '\n': escaped << "\\n"; break;
-            case '\r': escaped << "\\r"; break;
-            case '\t': escaped << "\\t"; break;
-            default:
-                if (character < 0x20) {
-                    const char digits[] = "0123456789abcdef";
-                    escaped << "\\u00" << digits[(character >> 4U) & 0x0FU] << digits[character & 0x0FU];
-                } else {
-                    escaped << static_cast<char>(character);
-                }
-        }
-    }
-    return escaped.str();
+namespace icarus { namespace {
+std::string escape_json(const std::string& value){
+    std::ostringstream out;
+    for(unsigned char c:value){
+        switch(c){case '"':out<<"\\\"";break;case '\\':out<<"\\\\";break;case '\b':out<<"\\b";break;
+        case '\f':out<<"\\f";break;case '\n':out<<"\\n";break;case '\r':out<<"\\r";break;case '\t':out<<"\\t";break;
+        default:if(c<0x20){const char h[]="0123456789abcdef";out<<"\\u00"<<h[(c>>4)&15]<<h[c&15];}else out<<static_cast<char>(c);}
+    }return out.str();
 }
-
-}  // namespace
-
-std::string to_json(const Scenario& scenario, const std::vector<StepMetrics>& results) {
-    std::ostringstream output;
-    output << std::fixed << std::setprecision(4);
-    output << "{\n  \"engine\": \"ICARUS\",\n"
-           << "  \"schema_version\": 1,\n"
-           << "  \"scenario\": \"" << escape_json(scenario.name) << "\",\n"
-           << "  \"demand_profile_source\": \"" << escape_json(scenario.demand_profile_source) << "\",\n"
-           << "  \"steps\": [\n";
-
-    for (std::size_t index = 0; index < results.size(); ++index) {
-        const auto& step = results[index];
-        output << "    {\n"
-               << "      \"step\": " << step.step << ",\n"
-               << "      \"hour\": " << step.hour << ",\n"
-               << "      \"population\": " << step.population << ",\n"
-               << "      \"metrics\": {\n"
-               << "        \"demand_weighted_travel_time_minutes\": " << step.demand_weighted_travel_time_minutes << ",\n"
-               << "        \"total_demand_vehicles\": " << step.total_demand_vehicles << ",\n"
-               << "        \"unserved_demand_vehicles\": " << step.unserved_demand_vehicles << ",\n"
-               << "        \"unserved_demand_share\": " << step.unserved_demand_share << ",\n"
-               << "        \"network_capacity_availability\": " << step.network_capacity_availability << ",\n"
-               << "        \"maximum_open_road_utilization\": " << step.maximum_open_road_utilization << ",\n"
-               << "        \"service_coverage\": " << step.service_coverage << ",\n"
-               << "        \"risk_weighted_service_coverage\": " << step.risk_weighted_service_coverage << ",\n"
-               << "        \"congested_roads\": " << step.congested_roads << ",\n"
-               << "        \"disrupted_roads\": " << step.disrupted_roads << ",\n"
-               << "        \"closed_roads\": " << step.closed_roads << "\n"
-               << "      },\n"
-               << "      \"roads\": [\n";
-        for (std::size_t road_index = 0; road_index < step.roads.size(); ++road_index) {
-            const auto& road = step.roads[road_index];
-            output << "        {\"id\": \"" << escape_json(road.id)
-                   << "\", \"from_zone\": \"" << escape_json(road.from_zone)
-                   << "\", \"to_zone\": \"" << escape_json(road.to_zone)
-                   << "\", \"demand_vehicles\": " << road.demand_vehicles
-                   << ", \"effective_capacity_vehicles\": " << road.effective_capacity_vehicles
-                   << ", \"capacity_factor\": " << road.capacity_factor
-                   << ", \"utilization\": ";
-            if (road.closed) {
-                output << "null";
-            } else {
-                output << road.utilization;
-            }
-            output << ", \"travel_time_minutes\": " << road.travel_time_minutes
-                   << ", \"disrupted\": " << (road.disrupted ? "true" : "false")
-                   << ", \"closed\": " << (road.closed ? "true" : "false") << "}";
-            if (road_index + 1 != step.roads.size()) {
-                output << ',';
-            }
-            output << '\n';
-        }
-        output << "      ]\n    }";
-        if (index + 1 != results.size()) {
-            output << ',';
-        }
-        output << '\n';
-    }
-    output << "  ]\n}\n";
-    return output.str();
 }
-
-void write_report(const std::filesystem::path& output_path, const std::string& contents) {
-    if (output_path.empty()) {
-        throw std::invalid_argument("output path must not be empty");
-    }
-    const auto parent = output_path.parent_path();
-    if (!parent.empty()) {
-        std::error_code directory_error;
-        std::filesystem::create_directories(parent, directory_error);
-        if (directory_error) {
-            throw std::runtime_error("Cannot create report directory: " + directory_error.message());
+std::string to_json(const Scenario& s,const std::vector<StepMetrics>& results){
+    std::ostringstream o;o<<std::fixed<<std::setprecision(4);
+    o<<"{\n  \"engine\": \"ICARUS\",\n  \"schema_version\": 1,\n  \"scenario\": \""<<escape_json(s.name)<<"\",\n"
+     <<"  \"demand_profile_source\": \""<<escape_json(s.demand_profile_source)<<"\",\n"
+     <<"  \"od_assignment_enabled\": "<<(s.od_demands.empty()?"false":"true")<<",\n  \"steps\": [\n";
+    for(std::size_t i=0;i<results.size();++i){const auto& m=results[i];
+        o<<"    {\n      \"step\": "<<m.step<<",\n      \"hour\": "<<m.hour<<",\n      \"population\": "<<m.population<<",\n      \"metrics\": {\n"
+         <<"        \"demand_weighted_travel_time_minutes\": "<<m.demand_weighted_travel_time_minutes<<",\n"
+         <<"        \"total_demand_vehicles\": "<<m.total_demand_vehicles<<",\n"
+         <<"        \"unserved_demand_vehicles\": "<<m.unserved_demand_vehicles<<",\n"
+         <<"        \"unserved_demand_share\": "<<m.unserved_demand_share<<",\n"
+         <<"        \"total_link_volume_vehicles\": "<<m.total_link_volume_vehicles<<",\n"
+         <<"        \"total_od_trips\": "<<m.total_od_trips<<",\n"
+         <<"        \"served_od_trips\": "<<m.served_od_trips<<",\n"
+         <<"        \"unserved_od_trips\": "<<m.unserved_od_trips<<",\n"
+         <<"        \"unreachable_od_pairs\": "<<m.unreachable_od_pairs<<",\n"
+         <<"        \"od_assignment_enabled\": "<<(m.od_assignment_enabled?"true":"false")<<",\n"
+         <<"        \"network_capacity_availability\": "<<m.network_capacity_availability<<",\n"
+         <<"        \"maximum_open_road_utilization\": "<<m.maximum_open_road_utilization<<",\n"
+         <<"        \"service_coverage\": "<<m.service_coverage<<",\n"
+         <<"        \"risk_weighted_service_coverage\": "<<m.risk_weighted_service_coverage<<",\n"
+         <<"        \"congested_roads\": "<<m.congested_roads<<",\n"
+         <<"        \"disrupted_roads\": "<<m.disrupted_roads<<",\n"
+         <<"        \"closed_roads\": "<<m.closed_roads<<"\n      },\n      \"roads\": [\n";
+        for(std::size_t j=0;j<m.roads.size();++j){const auto& r=m.roads[j];
+            o<<"        {\"id\": \""<<escape_json(r.id)<<"\", \"from_zone\": \""<<escape_json(r.from_zone)
+             <<"\", \"to_zone\": \""<<escape_json(r.to_zone)<<"\", \"demand_vehicles\": "<<r.demand_vehicles
+             <<", \"effective_capacity_vehicles\": "<<r.effective_capacity_vehicles<<", \"capacity_factor\": "<<r.capacity_factor
+             <<", \"utilization\": ";if(r.closed)o<<"null";else o<<r.utilization;
+            o<<", \"travel_time_minutes\": "<<r.travel_time_minutes<<", \"disrupted\": "<<(r.disrupted?"true":"false")
+             <<", \"closed\": "<<(r.closed?"true":"false")<<"}";if(j+1!=m.roads.size())o<<',';o<<'\n';
         }
-    }
-
-    auto temporary_path = output_path;
-    temporary_path += ".tmp";
-    if (std::filesystem::exists(temporary_path)) {
-        throw std::runtime_error("Refusing to overwrite an existing temporary report: " + temporary_path.string());
-    }
-    {
-        std::ofstream file(temporary_path, std::ios::binary | std::ios::trunc);
-        if (!file) {
-            throw std::runtime_error("Cannot create report file: " + temporary_path.string());
-        }
-        file << contents;
-        file.flush();
-        if (!file) {
-            throw std::runtime_error("Failed while writing report file: " + temporary_path.string());
-        }
-    }
-
-    if (std::filesystem::is_directory(output_path)) {
-        std::error_code cleanup_error;
-        std::filesystem::remove(temporary_path, cleanup_error);
-        throw std::runtime_error("Report output path is a directory: " + output_path.string());
-    }
-
-    auto backup_path = output_path;
-    backup_path += ".bak";
-    const bool had_existing_report = std::filesystem::exists(output_path);
-    if (had_existing_report && std::filesystem::exists(backup_path)) {
-        std::error_code cleanup_error;
-        std::filesystem::remove(temporary_path, cleanup_error);
-        throw std::runtime_error("Refusing to replace report because backup path already exists: " + backup_path.string());
-    }
-
-    std::error_code operation_error;
-    if (had_existing_report) {
-        std::filesystem::rename(output_path, backup_path, operation_error);
-        if (operation_error) {
-            std::error_code cleanup_error;
-            std::filesystem::remove(temporary_path, cleanup_error);
-            throw std::runtime_error("Cannot preserve existing report before replacement: " + operation_error.message());
-        }
-    }
-
-    std::filesystem::rename(temporary_path, output_path, operation_error);
-    if (operation_error) {
-        if (had_existing_report) {
-            std::error_code restore_error;
-            std::filesystem::rename(backup_path, output_path, restore_error);
-        }
-        std::error_code cleanup_error;
-        std::filesystem::remove(temporary_path, cleanup_error);
-        throw std::runtime_error("Cannot finalize report file: " + operation_error.message());
-    }
-
-    if (had_existing_report) {
-        std::error_code cleanup_error;
-        std::filesystem::remove(backup_path, cleanup_error);
-    }
+        o<<"      ]\n    }";if(i+1!=results.size())o<<',';o<<'\n';
+    }o<<"  ]\n}\n";return o.str();
 }
-
-}  // namespace icarus
+void write_report(const std::filesystem::path& p,const std::string& contents){
+    if(p.empty())throw std::invalid_argument("output path must not be empty");
+    const auto parent=p.parent_path();if(!parent.empty()){std::error_code ec;std::filesystem::create_directories(parent,ec);if(ec)throw std::runtime_error("Cannot create report directory: "+ec.message());}
+    auto tmp=p;tmp+=".tmp";if(std::filesystem::exists(tmp))throw std::runtime_error("Refusing to overwrite existing temporary report: "+tmp.string());
+    {std::ofstream f(tmp,std::ios::binary|std::ios::trunc);if(!f)throw std::runtime_error("Cannot create report: "+tmp.string());f<<contents;f.flush();if(!f)throw std::runtime_error("Failed writing report: "+tmp.string());}
+    if(std::filesystem::is_directory(p)){std::error_code ec;std::filesystem::remove(tmp,ec);throw std::runtime_error("Report output path is a directory: "+p.string());}
+    auto bak=p;bak+=".bak";const bool existed=std::filesystem::exists(p);
+    if(existed&&std::filesystem::exists(bak)){std::error_code ec;std::filesystem::remove(tmp,ec);throw std::runtime_error("Report backup already exists: "+bak.string());}
+    std::error_code ec;if(existed){std::filesystem::rename(p,bak,ec);if(ec){std::error_code clean;std::filesystem::remove(tmp,clean);throw std::runtime_error("Cannot preserve existing report: "+ec.message());}}
+    std::filesystem::rename(tmp,p,ec);if(ec){if(existed){std::error_code restore;std::filesystem::rename(bak,p,restore);}std::error_code clean;std::filesystem::remove(tmp,clean);throw std::runtime_error("Cannot finalize report: "+ec.message());}
+    if(existed){std::error_code clean;std::filesystem::remove(bak,clean);}
+}
+} // namespace icarus

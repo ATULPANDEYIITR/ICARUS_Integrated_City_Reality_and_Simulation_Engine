@@ -1,0 +1,5 @@
+id,name,population,service_capacity,baseline_risk
+A,West Hub,18000,17000,0.20
+B,Central Junction,26000,24000,0.35
+C,East Hub,22000,21000,0.25
+D,South Link,14000,13500,0.15
