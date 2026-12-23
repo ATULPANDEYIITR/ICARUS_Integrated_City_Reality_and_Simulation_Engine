@@ -2,34 +2,34 @@
 
 ## Definition of done
 
-- [x] Establish repository access and preserve the initial commit in a backup ref.
-- [x] Deliver a deterministic C++17 city scenario engine with validated CSV inputs.
-- [x] Simulate hourly road demand, scheduled disruptions, congestion, and service coverage.
-- [x] Add versioned JSON reporting and command-line input validation.
-- [x] Add sample scenarios, unit tests, CLI smoke tests, and cross-platform CI.
-- [x] Document setup, usage, scenario format, architecture, assumptions, and limitations.
-- [x] Verify GCC, Clang, sanitizers, and hosted Linux/Windows/macOS builds for the 1.0 implementation.
-- [x] Add optional scenario-specific hourly demand profiles with strict validation.
-- [x] Add road-level disruption factors and aggregate resilience indicators.
-- [x] Validate direct in-memory simulation inputs as well as CSV-loaded scenarios.
-- [x] Add regression tests for custom profiles, default fallback, partial restrictions, full closures, and invalid inputs.
-- [x] Verify the 1.1.0 refinement on hosted Ubuntu and Windows.
-- [ ] Verify the 1.1.0 refinement on hosted macOS; its GitHub Actions job remains queued.
-- [ ] Complete a fresh network clone and repeat the README build; this execution environment cannot resolve github.com.
-- [ ] Publish a release tag; the available GitHub operations do not expose tag/release creation.
+- [x] Preserve the original repository state on a backup branch.
+- [x] Deliver a deterministic C++17 city scenario engine with strict CSV validation.
+- [x] Simulate hourly road-link demand, capacity changes, congestion, and service coverage.
+- [x] Add optional 24-hour demand profiles with fallback defaults.
+- [x] Add OD demand matrices and directed shortest-path assignment.
+- [x] Reassign trips around closed roads when an alternative directed path exists.
+- [x] Report served/unserved trips, unreachable OD pairs, road-link volumes, and network indicators.
+- [x] Retain backward-compatible legacy road-link demand mode.
+- [x] Add unit/integration tests and CLI smoke tests for both traffic modes.
+- [x] Document scenario formats, routing assumptions, output metrics, and limitations.
+- [x] Push implementation to main and confirm the backup branch remains unchanged.
+- [x] Verify the OD-routing build and tests on hosted Ubuntu.
+- [ ] Verify the OD-routing build and tests on hosted Windows; its job is currently configuring.
+- [ ] Verify the OD-routing build and tests on hosted macOS; its job is queued.
+- [ ] Complete a fresh network clone and README-only rebuild; the execution environment cannot resolve github.com.
+- [ ] Publish a release tag; the connected GitHub operations do not expose tag/release creation.
 
-## Current refinement priorities
+## Current technical scope
 
-1. Keep hourly demand configurable without breaking existing scenarios.
-2. Make disruption severity and network capacity changes interpretable.
-3. Validate public library inputs consistently, including callers that do not use the CSV loader.
-4. Keep regression coverage for custom demand profiles and full/partial closures.
-5. Keep model limits explicit: no traffic rerouting, queues, live feeds, or maximum-flow calculation.
+1. **Legacy mode:** independent hourly demand on each road link when no OD rows are supplied.
+2. **OD mode:** directed shortest-path assignment with congestion-sensitive link costs, 12 deterministic method-of-successive-averages iterations per hour, and rerouting around unavailable roads.
+3. **Reporting:** requested, served, and unserved OD trips; unreachable pairs; assigned road-link volume; congestion; capacity availability; service coverage.
+4. **Model boundaries:** no intersection/signal model, turn restrictions, queues, spillback, stochastic route choice, demand elasticity, mode choice, live feeds, or within-hour dynamics.
 
 ## Scope decisions
 
 - C++17 remains the canonical runtime.
+- CSV remains the scenario input format; JSON schema version 1 is retained with additive fields.
 - The simulation remains deterministic and dependency-free.
-- A missing demand_profile.csv uses the original built-in hourly profile.
-- JSON schema version 1 is retained because the new fields are additive.
-- No paid service, live data integration, hosted database, or new infrastructure is introduced.
+- No paid services, new infrastructure, or hosted database are introduced.
+- The original commit is preserved by backup-before-agent; it is a branch, not a tag.
