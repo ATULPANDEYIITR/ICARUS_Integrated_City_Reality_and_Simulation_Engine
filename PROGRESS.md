@@ -2,35 +2,45 @@
 
 ## Current status
 
-The ICARUS 1.1.0 refinement is prepared on top of the verified main branch. It adds optional hourly demand configuration, disruption-resilience metrics, stronger validation for direct library callers, and additional regression tests.
+ICARUS 1.1.0 is pushed to main at commit 6d06cfeeaa72d093352929494fae7d84731d9011. The 1.1.0 hosted workflow run is active: Ubuntu and Windows build/test jobs passed; macOS remains queued.
 
-## Previous delivery
+## Repository safety
 
-- Confirmed admin and push access to main.
-- Preserved the original commit on backup-before-agent.
-- Delivered a dependency-free C++17 simulation engine, CSV loader, JSON reports, CLI, demo data, tests, docs, and CI.
-- The hosted CI run 51227412338 passed on Ubuntu, Windows, and macOS.
-- The previous final progress commit was  a4c724fb4854772d93dbd6d5b0d37b5bef0b6983.
+- Repository access and admin/push permission verified.
+- Original commit 90eb4c71f72e24056f402497f3553e9bf5a40bae preserved on backup-before-agent.
+- No branch protection was enabled on main during the original assessment.
+- Backup-before-agent is a backup branch, not a tag.
 
-## This refinement
+## Completed implementation
 
-- Added optional demand_profile.csv with 24 required unique hourly rows and multipliers from 0 to 10.
-- Preserved the existing built-in profile when the optional file is absent.
-- Added demand_profile_source to JSON report metadata.
-- Added per-road capacity_factor and disrupted status to road metrics.
-- Added disrupted_roads, network_capacity_availability, maximum_open_road_utilization, and unserved_demand_share to hourly aggregate metrics.
-- Validated in-memory zones, roads, disruptions, and demand multipliers before simulation.
-- Added regression tests for custom profiles, default fallback, duplicate hours, out-of-range multipliers, partial restrictions, full closures, and JSON fields.
-- Updated architecture, scenario format, README, changelog, and project version to 1.1.0.
+- Dependency-free C++17 urban scenario engine.
+- Strict CSV loading and validation for zones, roads, and scheduled events.
+- Optional demand_profile.csv with 24 unique hourly multipliers, range-checked from 0 to 10.
+- Built-in hourly profile retained as the fallback when the optional CSV file is absent.
+- Deterministic road-demand, disruption, travel-time, congestion, and service-coverage calculations.
+- Per-road capacity factor and disrupted/closed status.
+- Network capacity availability, maximum open-road utilization, disrupted-road count, and unserved-demand share.
+- In-memory scenario validation for zones, roads, disruption references/intervals/factors, and demand multipliers.
+- Versioned JSON output with profile provenance.
+- CLI, sample scenario, CMake build, CTest tests, CI matrix, README, changelog, architecture guide, scenario format, plan, and progress log.
 
-## Model interpretation
+## Verification
 
-- Unserved demand is demand on fully closed road links only. The model does not route trips to alternate roads or build queues.
-- Network capacity availability is the sum of active road-link capacities divided by the sum of nominal road-link capacities. It is not an end-to-end maximum-flow measure.
-- Maximum open-road utilization is the largest demand/capacity ratio among roads that remain open.
+- 1.0 implementation/documentation commit CI run 51227412338 passed on Ubuntu, Windows, and macOS.
+- 1.1 refinement CI run 51228908633: Ubuntu passed configure, build, and tests; Windows passed configure, build, and tests; macOS was queued at the latest status check.
+- Previous local checks on the 1.0 implementation included GCC, Clang, AddressSanitizer, UndefinedBehaviorSanitizer, JSON report parsing, invalid CLI handling, report replacement, and scenario-file overwrite protection.
+- The 1.1.0 code could not be freshly cloned in this environment because github.com DNS resolution fails. The connected GitHub API was used to inspect source and push commits; hosted CI is verifying the updated source.
 
-## Verification limitations
+## Current model limits
 
-- Direct git clone remains unavailable because this environment cannot resolve github.com.
-- The new changes must pass the hosted Linux, Windows, and macOS CI matrix before being considered verified.
-- No release tag operation is exposed by the connected GitHub tool.
+- The engine does not reroute traffic when roads are congested or closed.
+- Unserved demand means baseline demand assigned to fully closed road links; queues are not modeled.
+- Network capacity availability is link-weighted capacity availability, not end-to-end maximum flow.
+- The model does not connect to live traffic feeds, GIS layers, telemetry, or dispatch systems.
+
+## Remaining limitations
+
+- macOS CI for commit 6d06cfeeaa72d093352929494fae7d84731d9011 remains queued.
+- A fresh network clone and literal README-only install/build/test could not be executed here.
+- A release tag could not be created because the available GitHub operations do not expose tag or release creation.
+- ICARUS is a local CLI; there is no hosted web deployment or live URL.
