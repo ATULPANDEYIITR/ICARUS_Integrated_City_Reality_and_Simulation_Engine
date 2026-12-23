@@ -1,0 +1,4 @@
+id,from_zone,to_zone,capacity_vehicles,free_flow_minutes,baseline_demand
+R01,Z01,Z02,900,12,760
+R02,Z02,Z03,700,16,540
+R03,Z01,Z03,600,20,310

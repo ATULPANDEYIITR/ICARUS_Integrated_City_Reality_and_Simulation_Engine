@@ -1,0 +1,2 @@
+id,road_id,start_step,end_step,capacity_factor,description
+E01,R02,8,10,0.35,"Bridge maintenance, partial lane restriction"

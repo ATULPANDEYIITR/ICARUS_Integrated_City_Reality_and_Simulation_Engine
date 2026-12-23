@@ -1,0 +1,72 @@
+#pragma once
+
+#include <cstddef>
+#include <string>
+#include <vector>
+
+namespace icarus {
+
+struct Zone {
+    std::string id;
+    std::string name;
+    long long population = 0;
+    long long service_capacity = 0;
+    double baseline_risk = 0.0;
+};
+
+struct Road {
+    std::string id;
+    std::string from_zone;
+    std::string to_zone;
+    double capacity_vehicles = 0.0;
+    double free_flow_minutes = 0.0;
+    double baseline_demand = 0.0;
+};
+
+struct Disruption {
+    std::string id;
+    std::string road_id;
+    std::size_t start_step = 0;
+    std::size_t end_step = 0;
+    double capacity_factor = 1.0;
+    std::string description;
+};
+
+struct Scenario {
+    std::string name;
+    std::vector<Zone> zones;
+    std::vector<Road> roads;
+    std::vector<Disruption> disruptions;
+};
+
+struct SimulationConfig {
+    std::size_t steps = 24;
+    int start_hour = 6;
+};
+
+struct RoadMetrics {
+    std::string id;
+    std::string from_zone;
+    std::string to_zone;
+    double demand_vehicles = 0.0;
+    double effective_capacity_vehicles = 0.0;
+    double utilization = 0.0;
+    double travel_time_minutes = 0.0;
+    bool closed = false;
+};
+
+struct StepMetrics {
+    std::size_t step = 0;
+    int hour = 0;
+    long long population = 0;
+    double demand_weighted_travel_time_minutes = 0.0;
+    double total_demand_vehicles = 0.0;
+    double unserved_demand_vehicles = 0.0;
+    double service_coverage = 1.0;
+    double risk_weighted_service_coverage = 1.0;
+    std::size_t congested_roads = 0;
+    std::size_t closed_roads = 0;
+    std::vector<RoadMetrics> roads;
+};
+
+}  // namespace icarus

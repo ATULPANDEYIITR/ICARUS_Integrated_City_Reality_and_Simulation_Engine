@@ -1,0 +1,4 @@
+id,name,population,service_capacity,baseline_risk
+Z01,North District,42000,39000,0.18
+Z02,"River, Central",51000,46000,0.32
+Z03,South District,32000,35000,0.12

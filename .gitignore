@@ -1,31 +1,41 @@
-# Operating system
-.DS_Store
-Thumbs.db
+# Build output
+/build/
+/build-*/
+/cmake-build-*/
+/CMakeFiles/
+/CMakeCache.txt
+/cmake_install.cmake
+/Makefile
+/CTestTestfile.cmake
+/Testing/
 
-# IDE
+# Compiled artifacts
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dylib
+*.dll
+*.exe
+*.out
+
+# Generated reports and temporary output
+/reports/
+*.json.tmp
+
+# Editor and operating system files
 .vscode/
 .idea/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
 
 # Logs
 *.log
 
-# Environment files
+# Local environment files (keep the committed template)
 .env
 .env.*
-
-# C/C++
-build/
-cmake-build-*/
-*.o
-*.obj
-*.exe
-*.dll
-*.so
-*.a
-*.out
-
-# CMake
-CMakeFiles/
-CMakeCache.txt
-cmake_install.cmake
-Makefile
+!.env.example
