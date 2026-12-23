@@ -11,17 +11,19 @@
 - [x] Add unit tests, scenario validation tests, and an executable smoke test.
 - [x] Add cross-platform GitHub Actions build and test automation.
 - [x] Document architecture, scenario format, setup, use, limits, and troubleshooting.
-- [x] Verify a clean configure, build, test, and CLI run using only documented commands.
-- [ ] Verify the pushed commit and successful hosted CI run.
-- [ ] Publish a version tag/release if the connected GitHub operations support it.
+- [x] Push the implementation and documentation commits to the default branch and verify the branch head.
+- [x] Verify local configure, build, test, and CLI execution using the documented commands.
+- [ ] Confirm that the hosted GitHub Actions matrix completes successfully.
+- [ ] Complete a fresh network clone and repeat the README build; this environment could not resolve github.com.
+- [ ] Publish a version tag/release; the connected GitHub operations do not expose tag or release creation.
 
 ## Prioritized milestones
 
-1. **Foundation and model:** establish a dependency-free C++17 library, CLI, and strict input validation.
-2. **Simulation:** calculate hourly traffic demand, capacity reductions, travel times, and city service indicators.
-3. **Quality:** add unit and CLI tests, compiler warnings, and cross-platform CI.
-4. **Operations and documentation:** provide sample input, JSON output, setup instructions, changelog, and progress tracking.
-5. **Release verification:** verify the pushed source and CI status; record any platform or permission limitations.
+1. Foundation and model: establish a dependency-free C++17 library, CLI, and strict input validation.
+2. Simulation: calculate hourly traffic demand, capacity reductions, travel times, and city service indicators.
+3. Quality: add unit tests, compiler warnings, and cross-platform CI.
+4. Operations and documentation: provide sample input, JSON output, setup instructions, changelog, and progress tracking.
+5. Release verification: finish hosted CI verification and any release operations supported by the available GitHub connection.
 
 ## Scope decisions
 
@@ -29,3 +31,4 @@
 - The engine is deterministic and dependency-free; it is a scenario simulator, not a live city-data integration or a predictive model.
 - CSV is used for editable scenario inputs, and JSON is used for versioned simulation output.
 - No secrets, paid infrastructure, hosted database, or production service is required.
+- The original commit is preserved by the backup-before-agent branch. It is a branch backup, not a tag.
