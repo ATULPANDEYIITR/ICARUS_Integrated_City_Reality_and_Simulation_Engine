@@ -9,12 +9,20 @@ struct Zone { std::string id; std::string name; long long population=0; long lon
 struct Road { std::string id; std::string from_zone; std::string to_zone; double capacity_vehicles=0.0; double free_flow_minutes=0.0; double baseline_demand=0.0; };
 struct Disruption { std::string id; std::string road_id; std::size_t start_step=0; std::size_t end_step=0; double capacity_factor=1.0; std::string description; };
 struct OriginDestinationDemand { std::string id; std::string origin_zone; std::string destination_zone; double trips_per_hour=0.0; };
+struct TurnRestriction {
+    std::string id;
+    std::string from_road_id;
+    std::string to_road_id;
+    double penalty_minutes=0.0;
+    bool prohibited=false;
+};
 struct Scenario {
     std::string name;
     std::vector<Zone> zones;
     std::vector<Road> roads;
     std::vector<Disruption> disruptions;
     std::vector<OriginDestinationDemand> od_demands;
+    std::vector<TurnRestriction> turn_restrictions;
     std::array<double,24> hourly_demand_multipliers{{
         0.65,0.65,0.65,0.65,0.65,0.65,0.95,1.35,1.35,1.35,0.95,0.95,
         0.95,0.95,0.95,0.95,1.45,1.45,1.45,0.95,0.95,0.95,0.80,0.80
@@ -33,6 +41,7 @@ struct StepMetrics {
     double demand_weighted_travel_time_minutes=0.0, total_demand_vehicles=0.0;
     double unserved_demand_vehicles=0.0, unserved_demand_share=0.0;
     double total_link_volume_vehicles=0.0, total_od_trips=0.0, served_od_trips=0.0, unserved_od_trips=0.0;
+    double total_turn_delay_vehicle_minutes=0.0;
     double network_capacity_availability=1.0, maximum_open_road_utilization=0.0;
     double service_coverage=1.0, risk_weighted_service_coverage=1.0;
     std::size_t congested_roads=0, disrupted_roads=0, closed_roads=0, unreachable_od_pairs=0;

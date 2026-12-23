@@ -19,10 +19,12 @@ std::string to_json(const Scenario& s,const std::vector<StepMetrics>& results){
     std::ostringstream o;o<<std::fixed<<std::setprecision(4);
     o<<"{\n  \"engine\": \"ICARUS\",\n  \"schema_version\": 1,\n  \"scenario\": \""<<escape_json(s.name)<<"\",\n"
      <<"  \"demand_profile_source\": \""<<escape_json(s.demand_profile_source)<<"\",\n"
-     <<"  \"od_assignment_enabled\": "<<(s.od_demands.empty()?"false":"true")<<",\n  \"steps\": [\n";
+     <<"  \"od_assignment_enabled\": "<<(s.od_demands.empty()?"false":"true")<<",\n"
+     <<"  \"turn_restrictions_enabled\": "<<(s.turn_restrictions.empty()?"false":"true")<<",\n  \"steps\": [\n";
     for(std::size_t i=0;i<results.size();++i){const auto& m=results[i];
         o<<"    {\n      \"step\": "<<m.step<<",\n      \"hour\": "<<m.hour<<",\n      \"population\": "<<m.population<<",\n      \"metrics\": {\n"
          <<"        \"demand_weighted_travel_time_minutes\": "<<m.demand_weighted_travel_time_minutes<<",\n"
+         <<"        \"total_turn_delay_vehicle_minutes\": "<<m.total_turn_delay_vehicle_minutes<<",\n"
          <<"        \"total_demand_vehicles\": "<<m.total_demand_vehicles<<",\n"
          <<"        \"unserved_demand_vehicles\": "<<m.unserved_demand_vehicles<<",\n"
          <<"        \"unserved_demand_share\": "<<m.unserved_demand_share<<",\n"

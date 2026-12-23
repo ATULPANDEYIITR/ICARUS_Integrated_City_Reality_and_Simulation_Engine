@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(ICARUS VERSION 1.2.0 DESCRIPTION "Integrated City Reality and Simulation Engine" LANGUAGES CXX)
+project(ICARUS VERSION 1.3.0 DESCRIPTION "Integrated City Reality and Simulation Engine" LANGUAGES CXX)
 option(ICARUS_ENABLE_SANITIZERS "Enable address and undefined-behaviour sanitizers" OFF)
 add_library(icarus_warnings INTERFACE)
 if(MSVC)

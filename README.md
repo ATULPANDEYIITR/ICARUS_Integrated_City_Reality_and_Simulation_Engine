@@ -6,46 +6,51 @@ ICARUS is a local C++17 urban scenario simulator. It supports legacy road-link d
 
 ## Features
 
-- Validated CSV inputs for zones, directed roads, disruptions, hourly demand, and optional OD trips.
-- Congestion-sensitive shortest paths with time-dependent link costs.
+- Validated CSV inputs for zones, directed roads, disruptions, hourly demand, optional OD trips, and optional road-to-road turn rules.
+- Congestion-sensitive shortest paths with time-dependent link costs and turn penalties.
+- Prohibited turns and demand-weighted junction delay in OD route assignment.
 - Twelve deterministic assignment iterations per hour using method of successive averages.
-- Reassignment onto alternate links when roads close.
-- Served and unserved trips, unreachable pairs, road-link volumes, congestion, and network indicators.
-- Backward-compatible link-demand mode when `od_demand.csv` is absent or empty.
+- Reassignment onto alternate links when roads close or turns are prohibited.
+- Served and unserved trips, unreachable pairs, turn delay, road-link volumes, congestion, and network indicators.
+- Backward-compatible link-demand mode when od_demand.csv is absent or header-only.
 - CMake/CTest and GitHub Actions CI on Linux, Windows, and macOS.
 
 ## Requirements and build
 
 CMake 3.20+ and a C++17 compiler are required.
 
-```bash
+~~~bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release --parallel
 ctest --test-dir build --output-on-failure
-```
+~~~
 
 ## Run
 
 Legacy road-link scenario:
 
-```bash
+~~~bash
 ./build/icarus --scenario-dir data/demo --steps 24 --start-hour 6 --output reports/demo.json
-```
+~~~
 
 OD routing scenario:
 
-```bash
+~~~bash
 ./build/icarus --scenario-dir data/network_demo --steps 24 --start-hour 6 --output reports/network.json
-```
+~~~
 
-## OD input
+## OD and turn inputs
 
-The optional `od_demand.csv` format is `id,origin_zone,destination_zone,trips_per_hour`. Each record must reference two different zones. Up to 10,000 records are supported. Roads are directed. Trips with no path at that hour are counted as unserved. See [scenario format](docs/scenario-format.md).
+The optional od_demand.csv format is id,origin_zone,destination_zone,trips_per_hour. Each record must reference two different zones. Up to 10,000 records are supported.
+
+The optional turn_restrictions.csv format is id,from_road_id,to_road_id,penalty_minutes,prohibited. It can add a non-negative delay or block a directed road-to-road movement. Up to 50,000 rows are supported. The two roads must meet at the same zone. Use lowercase true or false; a prohibited turn must have a zero penalty. Turn rules affect OD route assignment. See scenario format documentation.
+
+Roads are directed. Trips with no legal route at a simulated hour are counted as unserved.
 
 ## Method and limits
 
-ICARUS uses congestion-sensitive shortest paths and a fixed 12-iteration method-of-successive-averages assignment. It can reroute trips around closed roads when an alternate directed route exists.
+ICARUS uses congestion-sensitive shortest paths and a fixed 12-iteration method-of-successive-averages assignment. It can reroute trips around unavailable roads and prohibited turns. Turn penalties are fixed input values, not signal-actuated or demand-responsive junction models.
 
-This simplified deterministic model does not include intersection delay, signal timing, queues, spillback, turn restrictions, stochastic route choice, mode choice, or within-hour dynamics. Link capacity affects travel-time estimates but is not a hard flow constraint. It is not connected to live traffic, GIS, or telemetry.
+This simplified deterministic model does not include signal timing, intersection capacity, queues, spillback, stochastic route choice, mode choice, or within-hour dynamics. Link capacity affects travel-time estimates but is not a hard flow constraint. It is not connected to live traffic, GIS, or telemetry.
 
-In OD mode, trip demand and total link volume differ because a trip can traverse multiple links. See [architecture](docs/architecture.md) for metric definitions.
+In OD mode, trip demand and total link volume differ because a trip can traverse multiple links. See the architecture guide for metric definitions.

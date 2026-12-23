@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.3.0] - 2026-12-23
+
+- Added optional road-to-road turn rules with topology validation.
+- Added prohibited turns and fixed junction delay penalties to OD route choice.
+- Changed shortest-path search to track incoming road state so turn rules are applied correctly.
+- Added demand-weighted turn-delay reporting and included turn penalties in OD travel-time estimates.
+- Added tests for penalized turns, prohibited turns, unreachable OD demand, and invalid road-pair topology.
+- Preserved legacy road-link demand behavior and JSON schema version 1.
+
 ## [1.2.0] - 2026-12-23
 
 - Added optional OD demand matrices in od_demand.csv.
