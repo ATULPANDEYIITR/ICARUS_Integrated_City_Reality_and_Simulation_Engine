@@ -4,8 +4,9 @@
 
 ICARUS 1.3.0 road-turn modelling is pushed to main.
 
-- Main commit: 9239b5e38983002a7f89652cccadf8e245eb668b
-- Commit message: feat: add road turn restrictions and junction delay modelling
+- Current main documentation commit: 25ca9b4d9fab78817594dd7414f6ccae1951c51c
+- 1.3.0 implementation commit: 9239b5e38983002a7f89652cccadf8e245eb668b
+- Implementation message: feat: add road turn restrictions and junction delay modelling
 - Previous implementation: 1.2.0 OD network assignment
 - Original backup branch: backup-before-agent
 - Original preserved commit: 90eb4c71f72e24056f402497f3553e9bf5a40bae
@@ -28,10 +29,10 @@ ICARUS 1.3.0 road-turn modelling is pushed to main.
 
 ## Verification
 
-- GitHub Actions run 51233767156 for commit 9239b5e38983002a7f89652cccadf8e245eb668b:
-  - Windows: job started; configure/build/test conclusions not yet available.
-  - Ubuntu: job started; configure/build/test conclusions not yet available.
-  - macOS: queued at the last status check.
+- GitHub Actions run 51233767156 for implementation commit 9239b5e38983002a7f89652cccadf8e245eb668b:
+  - Ubuntu: configure, build, and all tests passed.
+  - Windows: configure, build, and all tests passed.
+  - macOS: job remains queued; no build or test result is available.
 - Previous 1.2.0 run 51231175384 completed Ubuntu and Windows successfully; macOS remained queued before a later push cancelled the run.
 - Previous full 1.0 CI run 51227412338 passed on Ubuntu, Windows, and macOS.
 - A fresh clone remains unavailable because this execution environment cannot resolve github.com. Hosted Actions checks out the pushed repository source for CI.
@@ -50,6 +51,6 @@ ICARUS 1.3.0 road-turn modelling is pushed to main.
 
 ## Remaining work
 
-- Confirm the Ubuntu, Windows, and macOS hosted CI jobs for 1.3.0.
+- Confirm the macOS hosted CI job for 1.3.0.
 - Repeat the documented clean-clone build when GitHub DNS/network access is available.
 - Create a release tag only when tag-capable GitHub write access is available.

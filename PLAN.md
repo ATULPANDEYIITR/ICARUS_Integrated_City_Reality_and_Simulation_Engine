@@ -16,7 +16,8 @@
 - [x] Add tests for turn penalties, prohibited turns, and invalid road-pair topology.
 - [x] Document scenario formats, routing assumptions, output metrics, and limitations.
 - [x] Push implementation to main and confirm the backup branch remains unchanged.
-- [ ] Verify version 1.3.0 build and tests on hosted Ubuntu, Windows, and macOS.
+- [x] Verify version 1.3.0 build and tests on hosted Ubuntu and Windows.
+- [ ] Verify version 1.3.0 build and tests on hosted macOS; the job remains queued.
 - [ ] Complete a fresh network clone and README-only rebuild; the execution environment cannot resolve github.com.
 - [ ] Publish a release tag; the connected GitHub operations do not expose tag/release creation.
 
