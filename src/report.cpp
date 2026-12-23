@@ -41,6 +41,7 @@ std::string to_json(const Scenario& scenario, const std::vector<StepMetrics>& re
     output << "{\n  \"engine\": \"ICARUS\",\n"
            << "  \"schema_version\": 1,\n"
            << "  \"scenario\": \"" << escape_json(scenario.name) << "\",\n"
+           << "  \"demand_profile_source\": \"" << escape_json(scenario.demand_profile_source) << "\",\n"
            << "  \"steps\": [\n";
 
     for (std::size_t index = 0; index < results.size(); ++index) {
@@ -53,9 +54,13 @@ std::string to_json(const Scenario& scenario, const std::vector<StepMetrics>& re
                << "        \"demand_weighted_travel_time_minutes\": " << step.demand_weighted_travel_time_minutes << ",\n"
                << "        \"total_demand_vehicles\": " << step.total_demand_vehicles << ",\n"
                << "        \"unserved_demand_vehicles\": " << step.unserved_demand_vehicles << ",\n"
+               << "        \"unserved_demand_share\": " << step.unserved_demand_share << ",\n"
+               << "        \"network_capacity_availability\": " << step.network_capacity_availability << ",\n"
+               << "        \"maximum_open_road_utilization\": " << step.maximum_open_road_utilization << ",\n"
                << "        \"service_coverage\": " << step.service_coverage << ",\n"
                << "        \"risk_weighted_service_coverage\": " << step.risk_weighted_service_coverage << ",\n"
                << "        \"congested_roads\": " << step.congested_roads << ",\n"
+               << "        \"disrupted_roads\": " << step.disrupted_roads << ",\n"
                << "        \"closed_roads\": " << step.closed_roads << "\n"
                << "      },\n"
                << "      \"roads\": [\n";
@@ -66,6 +71,7 @@ std::string to_json(const Scenario& scenario, const std::vector<StepMetrics>& re
                    << "\", \"to_zone\": \"" << escape_json(road.to_zone)
                    << "\", \"demand_vehicles\": " << road.demand_vehicles
                    << ", \"effective_capacity_vehicles\": " << road.effective_capacity_vehicles
+                   << ", \"capacity_factor\": " << road.capacity_factor
                    << ", \"utilization\": ";
             if (road.closed) {
                 output << "null";
@@ -73,6 +79,7 @@ std::string to_json(const Scenario& scenario, const std::vector<StepMetrics>& re
                 output << road.utilization;
             }
             output << ", \"travel_time_minutes\": " << road.travel_time_minutes
+                   << ", \"disrupted\": " << (road.disrupted ? "true" : "false")
                    << ", \"closed\": " << (road.closed ? "true" : "false") << "}";
             if (road_index + 1 != step.roads.size()) {
                 output << ',';

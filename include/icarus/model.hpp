@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <string>
 #include <vector>
@@ -37,6 +38,13 @@ struct Scenario {
     std::vector<Zone> zones;
     std::vector<Road> roads;
     std::vector<Disruption> disruptions;
+    std::array<double, 24> hourly_demand_multipliers{{
+        0.65, 0.65, 0.65, 0.65, 0.65, 0.65,
+        0.95, 1.35, 1.35, 1.35, 0.95, 0.95,
+        0.95, 0.95, 0.95, 0.95, 1.45, 1.45,
+        1.45, 0.95, 0.95, 0.95, 0.80, 0.80
+    }};
+    std::string demand_profile_source = "built_in";
 };
 
 struct SimulationConfig {
@@ -50,8 +58,10 @@ struct RoadMetrics {
     std::string to_zone;
     double demand_vehicles = 0.0;
     double effective_capacity_vehicles = 0.0;
+    double capacity_factor = 1.0;
     double utilization = 0.0;
     double travel_time_minutes = 0.0;
+    bool disrupted = false;
     bool closed = false;
 };
 
@@ -62,9 +72,13 @@ struct StepMetrics {
     double demand_weighted_travel_time_minutes = 0.0;
     double total_demand_vehicles = 0.0;
     double unserved_demand_vehicles = 0.0;
+    double unserved_demand_share = 0.0;
+    double network_capacity_availability = 1.0;
+    double maximum_open_road_utilization = 0.0;
     double service_coverage = 1.0;
     double risk_weighted_service_coverage = 1.0;
     std::size_t congested_roads = 0;
+    std::size_t disrupted_roads = 0;
     std::size_t closed_roads = 0;
     std::vector<RoadMetrics> roads;
 };

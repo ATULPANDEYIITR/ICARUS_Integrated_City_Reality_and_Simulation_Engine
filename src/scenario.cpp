@@ -2,6 +2,7 @@
 
 #include "csv.hpp"
 
+#include <array>
 #include <cmath>
 #include <limits>
 #include <stdexcept>
@@ -16,6 +17,7 @@ const std::vector<std::string> road_columns = {
     "id", "from_zone", "to_zone", "capacity_vehicles", "free_flow_minutes", "baseline_demand"};
 const std::vector<std::string> disruption_columns = {
     "id", "road_id", "start_step", "end_step", "capacity_factor", "description"};
+const std::vector<std::string> demand_profile_columns = {"hour", "multiplier"};
 
 const std::string& field(const detail::CsvTable& table, const std::vector<std::string>& row,
                          const std::string& column) {
@@ -77,6 +79,7 @@ Scenario load_scenario(const std::filesystem::path& directory) {
     const auto zones_path = directory / "zones.csv";
     const auto roads_path = directory / "roads.csv";
     const auto events_path = directory / "events.csv";
+    const auto demand_profile_path = directory / "demand_profile.csv";
     const auto zones_table = detail::read_csv(zones_path, zone_columns);
     const auto roads_table = detail::read_csv(roads_path, road_columns);
     const auto events_table = detail::read_csv(events_path, disruption_columns);
@@ -85,6 +88,32 @@ Scenario load_scenario(const std::filesystem::path& directory) {
     scenario.name = directory.filename().string();
     if (scenario.name.empty()) {
         scenario.name = "scenario";
+    }
+
+    if (std::filesystem::exists(demand_profile_path)) {
+        const auto profile_table = detail::read_csv(demand_profile_path, demand_profile_columns);
+        if (profile_table.rows.size() != 24) {
+            throw std::runtime_error(demand_profile_path.string() + ": exactly 24 hourly rows are required");
+        }
+        std::array<bool, 24> seen_hours{};
+        for (const auto& row : profile_table.rows) {
+            const auto hour_value = parse_integer(field(profile_table, row, "hour"), "hour", demand_profile_path);
+            if (hour_value > 23) {
+                throw std::runtime_error(demand_profile_path.string() + ": hour must be between 0 and 23");
+            }
+            const auto hour = static_cast<std::size_t>(hour_value);
+            if (seen_hours[hour]) {
+                throw std::runtime_error(demand_profile_path.string() + ": duplicate hour " + std::to_string(hour));
+            }
+            const double multiplier = parse_number(
+                field(profile_table, row, "multiplier"), "multiplier", demand_profile_path);
+            if (multiplier < 0.0 || multiplier > 10.0) {
+                throw std::runtime_error(demand_profile_path.string() + ": multiplier must be between 0 and 10");
+            }
+            scenario.hourly_demand_multipliers[hour] = multiplier;
+            seen_hours[hour] = true;
+        }
+        scenario.demand_profile_source = "csv";
     }
 
     std::unordered_set<std::string> zone_ids;

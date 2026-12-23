@@ -1,17 +1,18 @@
 # ICARUS: Integrated City Reality and Simulation Engine
 
-ICARUS is a local, deterministic urban scenario simulator built with C++17. It models hourly road demand, network congestion, scheduled road disruptions, and population-level service coverage from small, editable CSV scenarios. Reports are emitted as versioned JSON.
+ICARUS is a local, deterministic urban scenario simulator built with C++17. It models hourly road demand, network congestion, scheduled road disruptions, and population-level service coverage from editable CSV scenarios. Reports are emitted as versioned JSON.
 
-> ICARUS is a scenario-planning and educational simulation. It is not connected to live city systems, does not predict actual traffic, and must not be used as the sole basis for public-safety or infrastructure decisions.
+> ICARUS is a scenario-planning and educational simulator. It is not connected to live city systems, does not predict actual traffic, and must not be used as the sole basis for public-safety or infrastructure decisions.
 
 ## Features
 
-- CSV scenario inputs for city zones, roads, and scheduled disruptions.
+- CSV inputs for city zones, roads, scheduled disruptions, and optional 24-hour demand profiles.
 - Strict validation of identifiers, road-to-zone references, CSV structure, numeric ranges, and finite values.
-- Deterministic hourly demand profile with configurable simulation length and starting hour.
-- Disruption-aware road capacity, utilization, congestion, estimated travel time, and unserved demand.
+- Deterministic hourly simulation with customizable demand multipliers for every hour.
+- Disruption-aware road capacity, utilization, congestion, estimated travel time, and closed-link demand.
+- Network capacity availability, maximum open-road utilization, disrupted-road counts, and unserved demand share.
 - Population-weighted and risk-weighted service coverage indicators.
-- Versioned JSON output suitable for visualization or downstream analysis.
+- Versioned JSON output with per-road disruption factors and demand-profile provenance.
 - CMake build, CTest suite, sample scenario, and GitHub Actions CI for Linux, Windows, and macOS.
 - No third-party runtime dependencies, credentials, or paid services.
 
@@ -34,8 +35,6 @@ The executable is `build/icarus` on Linux/macOS and `build/Release/icarus.exe` w
 
 ## Run a simulation
 
-From the repository root, run the demonstration scenario for one day:
-
 ```bash
 ./build/icarus --scenario-dir data/demo --steps 24 --start-hour 6 --output reports/demo-report.json
 ```
@@ -52,7 +51,7 @@ Omit `--output` to print the complete JSON report to standard output. The defaul
 
 | Option | Description | Default |
 | --- | --- | --- |
-| `--scenario-dir DIR` | Directory containing the three scenario CSV files. | `data/demo` |
+| `--scenario-dir DIR` | Directory containing the required scenario CSV files. | `data/demo` |
 | `--steps N` | Number of hourly steps, from 1 to 10,000. | `24` |
 | `--start-hour H` | Hour of day from 0 to 23. | `6` |
 | `--output FILE` | JSON report destination. Parent directories are created. | Standard output |
@@ -63,13 +62,15 @@ Usage errors return exit code 2. Scenario, simulation, and report errors return 
 
 ## Configure a scenario
 
-Create a directory with `zones.csv`, `roads.csv`, and `events.csv`. Start by copying `data/demo` and editing the values. Keep all zone and road IDs unique. Road endpoints must reference existing zones. Event step intervals are start-inclusive and end-exclusive.
+A scenario contains `zones.csv`, `roads.csv`, and `events.csv`. It may also contain `demand_profile.csv` to define a custom multiplier for each hour from 0 through 23. The demo includes all four files. Remove the optional profile to use the built-in demand curve.
 
-See [Scenario input format](docs/scenario-format.md) for full field rules and [Architecture](docs/architecture.md) for calculation assumptions and limitations.
+See [Scenario input format](docs/scenario-format.md) for field rules and [Architecture](docs/architecture.md) for calculation assumptions and metric interpretation.
 
 ## Output
 
-The report is JSON schema version 1. It contains the scenario name and one result object per hourly step. Each step includes total population, demand-weighted travel time, total and unserved demand, service coverage, risk-weighted coverage, congested and closed road counts, and per-road metrics. A closed road has `utilization: null`.
+The report is JSON schema version 1. Each hourly step includes total population, demand-weighted travel time, total and unserved road-link demand, unserved demand share, network capacity availability, maximum open-road utilization, service coverage, risk-weighted coverage, and counts of congested, disrupted, and closed roads. Each road includes its effective capacity, active capacity factor, utilization, travel time, and disruption status.
+
+`network_capacity_availability` is a link-weighted capacity indicator, not a maximum-flow estimate. `unserved_demand_share` counts demand on fully closed road links only; the current model does not reroute vehicles or model queues.
 
 ## Test
 
@@ -77,7 +78,7 @@ The report is JSON schema version 1. It contains the scenario name and one resul
 ctest --test-dir build --output-on-failure
 ```
 
-The test suite checks scenario loading, quoted CSV values, hourly wrap-around, disruption effects, report structure, invalid configurations, unknown zone references, and an end-to-end CLI run. For additional local memory and undefined-behaviour checks with GCC or Clang:
+The tests cover scenario loading, quoted CSV values, optional demand profiles, hourly demand changes, disruption metrics, full closures, invalid configurations, unknown references, and the CLI smoke run. To run address and undefined-behaviour sanitizers with GCC or Clang:
 
 ```bash
 cmake -S . -B build-sanitize -DCMAKE_BUILD_TYPE=Debug -DICARUS_ENABLE_SANITIZERS=ON
@@ -87,11 +88,11 @@ ctest --test-dir build-sanitize --output-on-failure
 
 ## Configuration and environment
 
-ICARUS currently has no environment-variable or secret requirements. `.env.example` is included as a configuration note. Scenario and report paths are supplied explicitly through command-line arguments.
+ICARUS has no environment-variable or secret requirements. `.env.example` is retained as a configuration note. Scenario and output paths are passed through command-line options.
 
 ## Architecture
 
-The application is divided into a CSV parser, scenario loader, deterministic simulation engine, JSON report writer, and CLI. Shared model types are under `include/icarus`; implementation is under `src`; tests are under `tests`; the demonstration dataset is under `data/demo`. See [docs/architecture.md](docs/architecture.md).
+The application is divided into a CSV parser, scenario loader, deterministic simulation engine, JSON report writer, and CLI. Shared model types are under `include/icarus`; implementation is under `src`; tests are under `tests`; demonstration data is under `data/demo`.
 
 ## Deployment
 
@@ -101,17 +102,17 @@ ICARUS is a local command-line application. Build it with CMake and install the 
 cmake --install build --prefix ./install
 ```
 
-The `icarus` executable and a scenario directory can then be packaged together on a compatible operating system. No server, hosted database, container, or cloud account is required. GitHub Actions builds and tests the project on Linux, Windows, and macOS for pushes and pull requests targeting `main`.
+Package the executable with a scenario directory on a compatible operating system. No server, hosted database, container, or cloud account is required. GitHub Actions builds and tests the project on Linux, Windows, and macOS for pushes and pull requests targeting `main`.
 
 ## Troubleshooting
 
 - **CMake is too old:** install CMake 3.20 or later and rerun configuration.
 - **No C++ compiler is found:** install a C++17-capable compiler and configure CMake again.
-- **Scenario file cannot be opened:** verify the scenario directory and the exact filenames `zones.csv`, `roads.csv`, and `events.csv`.
-- **CSV validation fails:** check the header names, column count, quoting, numeric ranges, unique IDs, and references described in [docs/scenario-format.md](docs/scenario-format.md).
+- **Scenario file cannot be opened:** verify the scenario directory and the required CSV filenames.
+- **Demand profile fails validation:** include all 24 hours exactly once and use finite multipliers between 0 and 10.
+- **CSV validation fails:** check header names, column count, quoting, numeric ranges, unique IDs, and references in [docs/scenario-format.md](docs/scenario-format.md).
 - **No report appears:** use `--output` with a writable path or omit it to write to standard output.
-- **A road is marked closed:** inspect active events for that road; overlapping capacity factors are multiplied.
 
 ## License
 
-No license was added or changed as part of this implementation. Check the repository's licensing status before redistributing the project.
+No license was added or changed. Check the repository's licensing status before redistributing the project.

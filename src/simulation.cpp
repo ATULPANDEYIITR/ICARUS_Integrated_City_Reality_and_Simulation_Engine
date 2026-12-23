@@ -2,28 +2,69 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <stdexcept>
+#include <unordered_set>
 
 namespace icarus {
 namespace {
 
 constexpr double epsilon = 1e-9;
 
-// A deterministic hourly demand profile; the simulation does not use random state.
-double demand_multiplier(int hour) {
-    if (hour >= 7 && hour <= 9) {
-        return 1.35;
+void validate_scenario(const Scenario& scenario) {
+    std::unordered_set<std::string> zone_ids;
+    long long population_total = 0;
+    for (const auto& zone : scenario.zones) {
+        if (zone.id.empty() || zone.name.empty() || !zone_ids.insert(zone.id).second) {
+            throw std::invalid_argument("scenario contains an empty or duplicate zone identifier/name");
+        }
+        if (zone.population < 0 || zone.population > 1000000000LL ||
+            zone.service_capacity < 0 || zone.service_capacity > 1000000000LL ||
+            !std::isfinite(zone.baseline_risk) || zone.baseline_risk < 0.0 || zone.baseline_risk > 1.0) {
+            throw std::invalid_argument("scenario contains invalid zone population, service capacity, or risk");
+        }
+        if (population_total > std::numeric_limits<long long>::max() - zone.population) {
+            throw std::invalid_argument("scenario population total exceeds the supported range");
+        }
+        population_total += zone.population;
     }
-    if (hour >= 16 && hour <= 18) {
-        return 1.45;
+
+    std::unordered_set<std::string> road_ids;
+    for (const auto& road : scenario.roads) {
+        if (road.id.empty() || !road_ids.insert(road.id).second ||
+            road.from_zone.empty() || road.to_zone.empty() ||
+            zone_ids.count(road.from_zone) == 0 || zone_ids.count(road.to_zone) == 0 ||
+            road.from_zone == road.to_zone) {
+            throw std::invalid_argument("scenario contains a duplicate road or an invalid road-to-zone reference");
+        }
+        if (!std::isfinite(road.capacity_vehicles) || road.capacity_vehicles <= 0.0 ||
+            road.capacity_vehicles > 1000000000.0 ||
+            !std::isfinite(road.free_flow_minutes) || road.free_flow_minutes <= 0.0 ||
+            road.free_flow_minutes > 1000000.0 ||
+            !std::isfinite(road.baseline_demand) || road.baseline_demand < 0.0 ||
+            road.baseline_demand > 1000000000.0) {
+            throw std::invalid_argument("scenario contains invalid road capacity, travel time, or demand");
+        }
     }
-    if (hour <= 5) {
-        return 0.65;
+
+    std::unordered_set<std::string> event_ids;
+    for (const auto& disruption : scenario.disruptions) {
+        if (disruption.id.empty() || !event_ids.insert(disruption.id).second ||
+            disruption.road_id.empty() || road_ids.count(disruption.road_id) == 0 ||
+            disruption.end_step <= disruption.start_step) {
+            throw std::invalid_argument("scenario contains a duplicate or invalid disruption reference/interval");
+        }
+        if (!std::isfinite(disruption.capacity_factor) ||
+            disruption.capacity_factor < 0.0 || disruption.capacity_factor > 1.0) {
+            throw std::invalid_argument("scenario contains an invalid disruption capacity factor");
+        }
     }
-    if (hour >= 22) {
-        return 0.80;
+
+    for (const double multiplier : scenario.hourly_demand_multipliers) {
+        if (!std::isfinite(multiplier) || multiplier < 0.0 || multiplier > 10.0) {
+            throw std::invalid_argument("hourly demand multipliers must be finite values between 0 and 10");
+        }
     }
-    return 0.95;
 }
 
 }  // namespace
@@ -38,6 +79,7 @@ std::vector<StepMetrics> simulate(const Scenario& scenario, const SimulationConf
     if (scenario.zones.empty() || scenario.roads.empty()) {
         throw std::invalid_argument("scenario must contain at least one zone and one road");
     }
+    validate_scenario(scenario);
 
     long long total_population = 0;
     long double covered_population = 0.0L;
@@ -59,6 +101,11 @@ std::vector<StepMetrics> simulate(const Scenario& scenario, const SimulationConf
         ? 1.0
         : static_cast<double>(risk_weighted_covered_population / risk_weighted_population);
 
+    long double nominal_network_capacity = 0.0L;
+    for (const auto& road : scenario.roads) {
+        nominal_network_capacity += road.capacity_vehicles;
+    }
+
     std::vector<StepMetrics> results;
     results.reserve(config.steps);
     for (std::size_t step = 0; step < config.steps; ++step) {
@@ -73,6 +120,7 @@ std::vector<StepMetrics> simulate(const Scenario& scenario, const SimulationConf
         long double weighted_travel_time = 0.0L;
         long double total_demand = 0.0L;
         long double unserved_demand = 0.0L;
+        long double effective_network_capacity = 0.0L;
         for (const auto& road : scenario.roads) {
             double capacity_factor = 1.0;
             for (const auto& disruption : scenario.disruptions) {
@@ -85,10 +133,17 @@ std::vector<StepMetrics> simulate(const Scenario& scenario, const SimulationConf
             road_metrics.id = road.id;
             road_metrics.from_zone = road.from_zone;
             road_metrics.to_zone = road.to_zone;
-            road_metrics.demand_vehicles = road.baseline_demand * demand_multiplier(metrics.hour);
+            road_metrics.demand_vehicles =
+                road.baseline_demand * scenario.hourly_demand_multipliers[static_cast<std::size_t>(metrics.hour)];
+            road_metrics.capacity_factor = capacity_factor;
+            road_metrics.disrupted = capacity_factor < 1.0 - epsilon;
             road_metrics.effective_capacity_vehicles = road.capacity_vehicles * capacity_factor;
             total_demand += road_metrics.demand_vehicles;
+            effective_network_capacity += road_metrics.effective_capacity_vehicles;
 
+            if (road_metrics.disrupted) {
+                ++metrics.disrupted_roads;
+            }
             if (road_metrics.effective_capacity_vehicles <= epsilon) {
                 road_metrics.closed = true;
                 road_metrics.utilization = 0.0;
@@ -97,6 +152,8 @@ std::vector<StepMetrics> simulate(const Scenario& scenario, const SimulationConf
                 ++metrics.closed_roads;
             } else {
                 road_metrics.utilization = road_metrics.demand_vehicles / road_metrics.effective_capacity_vehicles;
+                metrics.maximum_open_road_utilization =
+                    std::max(metrics.maximum_open_road_utilization, road_metrics.utilization);
                 if (road_metrics.utilization > 1.0) {
                     ++metrics.congested_roads;
                 }
@@ -112,6 +169,12 @@ std::vector<StepMetrics> simulate(const Scenario& scenario, const SimulationConf
         }
         metrics.total_demand_vehicles = static_cast<double>(total_demand);
         metrics.unserved_demand_vehicles = static_cast<double>(unserved_demand);
+        metrics.unserved_demand_share = total_demand <= 0.0L
+            ? 0.0
+            : static_cast<double>(unserved_demand / total_demand);
+        metrics.network_capacity_availability = nominal_network_capacity <= 0.0L
+            ? 1.0
+            : static_cast<double>(effective_network_capacity / nominal_network_capacity);
         metrics.demand_weighted_travel_time_minutes = total_demand <= 0.0L
             ? 0.0
             : static_cast<double>(weighted_travel_time / total_demand);
