@@ -11,10 +11,10 @@
 - [x] Add unit tests, scenario validation tests, and an executable smoke test.
 - [x] Add cross-platform GitHub Actions build and test automation.
 - [x] Document architecture, scenario format, setup, use, limits, and troubleshooting.
-- [x] Push the implementation and documentation commits to the default branch and verify the branch head.
+- [x] Push implementation and documentation commits to the default branch and verify the branch head.
 - [x] Verify local configure, build, test, and CLI execution using the documented commands.
-- [ ] Confirm that the hosted GitHub Actions matrix completes successfully.
-- [ ] Complete a fresh network clone and repeat the README build; this environment could not resolve github.com.
+- [x] Verify a successful hosted CI matrix on Linux, Windows, and macOS for the implementation and project documentation.
+- [ ] Complete a fresh network clone and repeat the README build; this execution environment could not resolve github.com.
 - [ ] Publish a version tag/release; the connected GitHub operations do not expose tag or release creation.
 
 ## Prioritized milestones
@@ -23,7 +23,7 @@
 2. Simulation: calculate hourly traffic demand, capacity reductions, travel times, and city service indicators.
 3. Quality: add unit tests, compiler warnings, and cross-platform CI.
 4. Operations and documentation: provide sample input, JSON output, setup instructions, changelog, and progress tracking.
-5. Release verification: finish hosted CI verification and any release operations supported by the available GitHub connection.
+5. Release verification: complete any fresh-clone and release operations supported by the available environment and GitHub connection.
 
 ## Scope decisions
 
@@ -32,3 +32,4 @@
 - CSV is used for editable scenario inputs, and JSON is used for versioned simulation output.
 - No secrets, paid infrastructure, hosted database, or production service is required.
 - The original commit is preserved by the backup-before-agent branch. It is a branch backup, not a tag.
+- The latest CI run for the final progress-only commit was still processing at the last check; its Linux and Windows jobs passed and macOS remained queued. The full three-platform matrix had passed on the preceding implementation/documentation commit.

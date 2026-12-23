@@ -2,7 +2,7 @@
 
 ## Current status
 
-The implementation and documentation have been pushed directly to main. The latest confirmed default-branch commit is 861e7210319e81c6b651339154ecece2cf2c2623. The cross-platform GitHub Actions workflow has been created and its first hosted run was in progress at the last status check.
+The engine, project documentation, and CI workflow are pushed directly to main. The latest confirmed main commit before this progress refresh was 94d3e60ccd2d9680c1ac329fea86487eccb47612. The original state is preserved on backup-before-agent.
 
 ## Completed
 
@@ -17,7 +17,8 @@ The implementation and documentation have been pushed directly to main. The late
 - Removed the duplicate initialization-only root C++ and Python starter programs; src/main.cpp is the sole CLI entry point.
 - Pushed 06ae91071a0f1adf2a3698bef53a2376f1ca3a34 (feat: implement deterministic urban simulation engine) to main.
 - Pushed 861e7210319e81c6b651339154ecece2cf2c2623 (docs: document ICARUS workflows and scenario formats) to main.
-- Verified that the main branch head matches the latest pushed commit and the backup branch still points to the initial commit.
+- Pushed 94d3e60ccd2d9680c1ac329fea86487eccb47612 (docs: record repository verification and remaining blockers) to main.
+- Verified main points to the latest pushed state and backup-before-agent still points to the initial commit.
 
 ## Local verification
 
@@ -31,6 +32,11 @@ The implementation and documentation have been pushed directly to main. The late
 - Existing report replacement was verified.
 - git diff --check passed and the repository-file scan found no common secret patterns.
 
+## Hosted CI
+
+- Run 51227412338 on commit 861e7210319e81c6b651339154ecece2cf2c2623 completed successfully on Ubuntu, Windows, and macOS. Configure, build, and tests all passed on all three platforms.
+- Run 51227569327 on commit 94d3e60ccd2d9680c1ac329fea86487eccb47612 was in progress at the last check. Ubuntu and Windows jobs had passed; macOS was queued. This run was triggered by a progress/plan-only update after the complete three-platform success.
+
 ## Decisions and limitations
 
 - C++17 is the canonical runtime; the Python starter was removed because it duplicated initialization output and did not implement a distinct feature.
@@ -38,10 +44,9 @@ The implementation and documentation have been pushed directly to main. The late
 - The execution environment could not resolve github.com, so a true fresh clone was unavailable. The working tree was assembled from files retrieved through the authenticated GitHub connection and tested locally.
 - The GitHub connection exposes branch, blob, tree, commit, and file operations but no tag or release creation operation. backup-before-agent is a branch backup, not a tag.
 - ICARUS is a local CLI application; no hosted web deployment is applicable and no deployment configuration or paid service was introduced.
-- The first hosted GitHub Actions run was in progress at the last check: the Linux and macOS jobs had configured successfully and were building; Windows had checked out the source and was configuring.
 
-## Next steps
+## Remaining work
 
-- Inspect the hosted CI run and address any real platform failures without weakening tests.
 - Repeat the fresh-clone workflow when an execution environment with GitHub network access is available.
 - Create a release tag only when a tag-capable GitHub write operation is available.
+- Recheck the queued macOS job for the final progress-only commit if hosted status becomes available.
