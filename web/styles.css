@@ -235,3 +235,53 @@ tbody tr:last-child td { border-bottom: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+
+/* Interactive visual layer */
+.chart-controls { display:flex; align-items:center; gap:7px; }
+.chart-controls select { max-width:145px; min-height:28px; padding:0 8px; border:1px solid var(--panel-border); border-radius:6px; background:#10192b; color:var(--text); font-size:8px; outline:none; }
+.chart-controls select:focus { border-color:rgba(85,216,238,.65); }
+.chart-placeholder { height:166px; background:none; border:0; }
+.chart-placeholder svg { display:block; width:100%; height:100%; overflow:visible; }
+.chart-grid-line { stroke:rgba(132,154,190,.13); stroke-width:1; }
+.chart-axis-label { fill:#71819e; font:9px "DM Mono",monospace; }
+.chart-line { fill:none; stroke:var(--cyan); stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 0 5px rgba(85,216,238,.28)); }
+.chart-area { fill:url(#chart-fill); opacity:.32; }
+.chart-active-line { stroke:rgba(197,243,107,.7); stroke-width:1; stroke-dasharray:4 4; }
+.chart-active-point { fill:var(--lime); stroke:#18253b; stroke-width:3; }
+.chart-point { fill:var(--cyan); stroke:#17253a; stroke-width:2; }
+.chart-legend { min-height:15px; }
+.network-preview { height:218px; display:block; padding:4px 0; overflow:hidden; }
+.network-preview svg { width:100%; height:100%; display:block; overflow:visible; }
+.network-edge { fill:none; stroke-width:1.7; opacity:.83; transition:opacity .2s,stroke-width .2s; }
+.network-edge:hover { opacity:1; stroke-width:3.5; }
+.network-edge.bridge { stroke-dasharray:5 4; }
+.network-node { stroke-width:1.5; }
+.network-node-label { fill:#b8c7dd; font:9px "DM Mono",monospace; text-anchor:middle; }
+.network-caption { margin-top:4px; color:#71819e; font:7px "DM Mono",monospace; letter-spacing:.04em; line-height:1.5; }
+.topology-foot { padding-top:9px; border-top:1px solid rgba(132,154,190,.08); }
+.table-actions .button-quiet, .button-quiet { border:1px solid var(--panel-border); background:rgba(255,255,255,.035); color:#a7b6ca; min-height:32px; padding:0 11px; font-size:9px; }
+.button-quiet:hover:not(:disabled) { border-color:rgba(85,216,238,.5); color:var(--cyan); }
+.button-quiet:disabled { opacity:.35; cursor:not-allowed; }
+.road-status { display:inline-flex; align-items:center; gap:6px; font:8px "DM Mono",monospace; letter-spacing:.05em; }
+.road-status::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor; box-shadow:0 0 8px currentColor; }
+.road-status.open { color:var(--lime); }.road-status.congested { color:var(--orange); }.road-status.disrupted { color:var(--orange); }.road-status.closed { color:var(--danger); }
+.road-id { color:var(--cyan); font-weight:800; }
+.road-row:hover { background:rgba(85,216,238,.035); }
+.table-actions { flex-wrap:wrap; }
+.timeline-actions { display:flex; align-items:center; gap:18px; }
+.step-slider { accent-color:var(--cyan); }
+.empty-state.dragging { border-color:var(--lime); background:radial-gradient(circle at 13% 50%,rgba(197,243,107,.13),transparent 32%),#121e33; }
+.light-theme .chart-controls select { background:#fff; color:#142137; }
+.light-theme .network-node-label { fill:#43536b; }
+.light-theme .button-quiet { background:#fff; color:#40516a; }
+@media (max-width:760px) {
+  .timeline-actions { gap:8px; }
+  .chart-controls { align-items:flex-end; flex-direction:column; }
+  .chart-controls select { max-width:112px; }
+  .network-preview { height:190px; }
+  .table-actions .button-quiet { min-width:65px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .network-edge, .button, .toast { transition:none; }
+}

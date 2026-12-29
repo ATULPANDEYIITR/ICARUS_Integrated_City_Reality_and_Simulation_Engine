@@ -90,9 +90,9 @@
 
         <div class="content-grid">
           <section class="panel trend-panel" id="performance">
-            <div class="panel-heading"><div><span class="section-kicker">02 / PERFORMANCE</span><h2>Simulation pulse</h2><p>How the network changes through the run.</p></div><span class="panel-chip" id="trend-range">ALL STEPS</span></div>
+            <div class="panel-heading"><div><span class="section-kicker">02 / PERFORMANCE</span><h2>Simulation pulse</h2><p>How the network changes through the run.</p></div><div class="chart-controls"><select id="chart-metric" aria-label="Select performance metric"><option value="travelTime">Journey time</option><option value="capacity">Capacity available</option><option value="demand">Total demand</option><option value="unservedShare">Unserved share</option><option value="congestedRoads">Congested roads</option></select><span class="panel-chip" id="trend-range">ALL STEPS</span></div></div>
             <div class="chart-placeholder" id="trend-chart"><div class="placeholder-grid"></div><div class="placeholder-message">Performance chart will appear when a report is loaded.</div></div>
-            <div class="chart-legend"><span><i class="legend-cyan"></i>Journey time</span><span><i class="legend-lime"></i>Capacity available</span></div>
+            <div class="chart-legend" id="chart-legend"><span><i class="legend-cyan"></i>Journey time</span></div>
           </section>
 
           <section class="panel topology-panel" id="network">
@@ -103,18 +103,19 @@
               <div><strong id="topology-components">—</strong><span>WEAK COMPONENTS</span></div>
             </div>
             <div class="network-preview" id="network-preview"><div class="network-empty">Network view will be available after importing a report.</div></div>
+            <div class="network-caption" id="network-caption">Direction-aware schematic · not a geographic map</div>
             <div class="topology-foot"><span id="topology-bridges">Bridge roads: —</span><span id="topology-articulations">Critical junctions: —</span></div>
           </section>
         </div>
 
         <section class="panel road-panel" id="roads">
-          <div class="panel-heading road-heading"><div><span class="section-kicker">04 / ROAD INVENTORY</span><h2>Road performance</h2><p>Link-level metrics for the selected simulation step.</p></div><div class="table-actions"><input id="road-search" type="search" placeholder="Find road or zone…" aria-label="Search roads" disabled><select id="road-filter" aria-label="Filter road status" disabled><option value="all">All roads</option><option value="congested">Congested</option><option value="disrupted">Disrupted</option><option value="closed">Closed</option></select></div></div>
+          <div class="panel-heading road-heading"><div><span class="section-kicker">04 / ROAD INVENTORY</span><h2>Road performance</h2><p>Link-level metrics for the selected simulation step.</p></div><div class="table-actions"><input id="road-search" type="search" placeholder="Find road or zone…" aria-label="Search roads" disabled><select id="road-filter" aria-label="Filter road status" disabled><option value="all">All roads</option><option value="congested">Congested</option><option value="disrupted">Disrupted</option><option value="closed">Closed</option></select><button class="button button-quiet" id="export-roads" type="button" disabled>↓ CSV</button></div></div>
           <div class="table-wrap"><table><thead><tr><th>ROAD ID</th><th>ROUTE</th><th>VOLUME</th><th>UTILIZATION</th><th>TRAVEL TIME</th><th>STATUS</th></tr></thead><tbody id="road-table-body"><tr><td colspan="6" class="table-empty">Import a report to inspect road-level performance.</td></tr></tbody></table></div>
           <div class="table-foot"><span id="road-count">No road records loaded</span><span class="table-note">Metrics reflect the selected step</span></div>
         </section>
 
         <section class="timeline-panel panel">
-          <div class="timeline-info"><div><span class="section-kicker">05 / TIME CONTROL</span><strong>Explore the simulation</strong></div><div class="step-readout"><span id="step-hour">—</span><small id="step-index">STEP — / —</small></div></div>
+          <div class="timeline-info"><div><span class="section-kicker">05 / TIME CONTROL</span><strong>Explore the simulation</strong></div><div class="timeline-actions"><button class="button button-quiet" id="play-toggle" type="button" disabled>▶ Play</button><div class="step-readout"><span id="step-hour">—</span><small id="step-index">STEP — / —</small></div></div></div>
           <input id="step-slider" class="step-slider" type="range" min="0" max="0" value="0" disabled aria-label="Select simulation step">
           <div class="timeline-scale"><span>START</span><span id="timeline-mid">—</span><span>END</span></div>
         </section>

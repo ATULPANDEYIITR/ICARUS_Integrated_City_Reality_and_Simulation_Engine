@@ -36,6 +36,22 @@ export function validateReport(value) {
     });
   });
 
+  if (value.network_topology !== undefined && value.network_topology !== null) {
+    const topology = value.network_topology;
+    const countFields = ["zone_count", "road_count", "weakly_connected_components",
+      "strongly_connected_components", "isolated_zones", "bridge_road_count", "articulation_zone_count"];
+    countFields.forEach(field => {
+      if (!Number.isInteger(topology[field]) || topology[field] < 0) {
+        throw new Error("The network_topology field '" + field + "' is invalid.");
+      }
+    });
+    ["bridge_road_ids", "articulation_zone_ids"].forEach(field => {
+      if (!Array.isArray(topology[field]) || !topology[field].every(item => typeof item === "string")) {
+        throw new Error("The network_topology field '" + field + "' must be a string array.");
+      }
+    });
+  }
+
   return value;
 }
 
@@ -57,7 +73,8 @@ export function aggregateStep(step) {
   const metrics = step.metrics;
   const odMode = metrics.od_assignment_enabled === true;
   const demand = odMode ? metrics.total_od_trips : metrics.total_demand_vehicles;
-  const served = odMode ? metrics.served_od_trips : Math.max(0, demand - (metrics.unserved_demand_vehicles || 0));
+  const served = odMode ? metrics.served_od_trips :
+    Math.max(0, (finiteNumber(demand) ? demand : 0) - (metrics.unserved_demand_vehicles || 0));
   return {
     demand: finiteNumber(demand) ? demand : null,
     served: finiteNumber(served) ? served : null,
@@ -70,13 +87,21 @@ export function aggregateStep(step) {
   };
 }
 
+export function roadStatus(road) {
+  if (road.closed === true || road.utilization === null) return "closed";
+  if (road.disrupted === true) return "disrupted";
+  if (finiteNumber(road.utilization) && road.utilization > 1) return "congested";
+  return "open";
+}
+
 export function escapeCsv(value) {
   const text = value === null || value === undefined ? "" : String(value);
   return '"' + text.replace(/"/g, '""') + '"';
 }
 
 export function roadsToCsv(roads) {
-  const header = ["road_id", "from_zone", "to_zone", "demand_vehicles", "utilization", "travel_time_minutes", "effective_capacity_vehicles", "capacity_factor", "disrupted", "closed"];
+  const header = ["road_id", "from_zone", "to_zone", "demand_vehicles", "utilization",
+    "travel_time_minutes", "effective_capacity_vehicles", "capacity_factor", "disrupted", "closed"];
   const rows = roads.map(road => [
     road.id, road.from_zone, road.to_zone, road.demand_vehicles, road.utilization,
     road.travel_time_minutes, road.effective_capacity_vehicles, road.capacity_factor,
