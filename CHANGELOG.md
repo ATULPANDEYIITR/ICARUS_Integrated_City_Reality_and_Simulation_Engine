@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.4.0] - 2026-12-29
+
+- Added static network topology diagnostics to JSON reports.
+- Added directed strongly connected components and undirected weak components.
+- Added isolated-zone, articulation-zone, and bridge-road identification.
+- Used iterative graph traversals to support long road chains without recursive call-stack growth.
+- Preserved parallel-road edge identity to avoid false bridge detections.
+- Added focused tests for directionality, disconnected zones, parallel roads, validation, long chains, and report integration.
+- Documented algorithm semantics and a prioritized urban-simulation development roadmap.
+
 ## [1.3.0] - 2026-12-23
 
 - Added optional road-to-road turn rules with topology validation.

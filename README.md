@@ -12,6 +12,7 @@ ICARUS is a local C++17 urban scenario simulator. It supports legacy road-link d
 - Twelve deterministic assignment iterations per hour using method of successive averages.
 - Reassignment onto alternate links when roads close or turns are prohibited.
 - Served and unserved trips, unreachable pairs, turn delay, road-link volumes, congestion, and network indicators.
+- Static network topology diagnostics in each JSON report: weak and strong components, isolated zones, articulation zones, and bridge roads.
 - Backward-compatible link-demand mode when od_demand.csv is absent or header-only.
 - CMake/CTest and GitHub Actions CI on Linux, Windows, and macOS.
 
@@ -39,6 +40,8 @@ OD routing scenario:
 ./build/icarus --scenario-dir data/network_demo --steps 24 --start-hour 6 --output reports/network.json
 ~~~
 
+Each report includes a top-level network_topology object. Strongly connected components preserve one-way road direction. Weak components, articulation zones, and bridge roads are calculated on an undirected view of the road network. These are structural diagnostics, not traffic-capacity, turn-restriction, disruption, or route-criticality predictions. See [Network analysis](docs/network-analysis.md).
+
 ## OD and turn inputs
 
 The optional od_demand.csv format is id,origin_zone,destination_zone,trips_per_hour. Each record must reference two different zones. Up to 10,000 records are supported.
@@ -52,5 +55,7 @@ Roads are directed. Trips with no legal route at a simulated hour are counted as
 ICARUS uses congestion-sensitive shortest paths and a fixed 12-iteration method-of-successive-averages assignment. It can reroute trips around unavailable roads and prohibited turns. Turn penalties are fixed input values, not signal-actuated or demand-responsive junction models.
 
 This simplified deterministic model does not include signal timing, intersection capacity, queues, spillback, stochastic route choice, mode choice, or within-hour dynamics. Link capacity affects travel-time estimates but is not a hard flow constraint. It is not connected to live traffic, GIS, or telemetry.
+
+The static topology analysis uses linear-time graph algorithms over the declared road network. It does not incorporate scheduled disruptions, road capacity, assigned traffic, or turn restrictions. A bridge road is a structural single-link connection in the undirected graph, not a claim that its closure will isolate traffic under every operational condition.
 
 In OD mode, trip demand and total link volume differ because a trip can traverse multiple links. See the architecture guide for metric definitions.

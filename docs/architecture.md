@@ -2,7 +2,7 @@
 
 ## Flow
 
-The CLI loads validated zones, directed roads, events, optional demand profiles, optional OD demand, and optional turn restrictions. The engine applies hourly road-capacity changes. With OD rows, it performs congestion-sensitive shortest-path assignment; without OD rows, it retains the original road-link demand mode. JSON reports include road-level and aggregate metrics.
+The CLI loads validated zones, directed roads, events, optional demand profiles, optional OD demand, and optional turn restrictions. The engine applies hourly road-capacity changes. With OD rows, it performs congestion-sensitive shortest-path assignment; without OD rows, it retains the original road-link demand mode. JSON reports include road-level and aggregate metrics, plus a static network topology summary.
 
 ## OD assignment
 
@@ -20,6 +20,20 @@ The router uses road-link states rather than only zone states because the legal 
 
 Turn rules are optional. If the file is absent or empty, route selection behaves as before. In legacy link-demand mode, road-link demand is not path-assigned, so turn rules do not change the result.
 
+## Static network topology analysis
+
+The reporting layer calls `analyze_network_topology` after simulation and embeds its result in the top-level `network_topology` JSON object. It is a read-only analysis of declared zones and directed roads. It does not change route choice, link costs, simulation state, or the existing step metrics.
+
+The module builds three graph views:
+
+- A directed graph and its reverse for strongly connected components (Kosaraju).
+- An undirected multigraph for weakly connected components and isolated-zone detection.
+- The same undirected multigraph for bridge-road and articulation-zone detection (iterative Tarjan low-link traversal).
+
+Road direction is preserved for strongly connected components. The undirected view deliberately ignores direction when determining structural single-link vulnerabilities. Each undirected edge retains its original road index, so two parallel road records are not incorrectly reported as bridges. Traversals are iterative to avoid call-stack growth on long networks.
+
+The algorithms run in O(V + E) expected time and O(V + E) memory, where V is the number of zones and E is the number of road records. Returned road and zone ID lists are sorted for stable output.
+
 ## Metrics
 
 - total_od_trips: requested trips per hour after hourly scaling.
@@ -29,6 +43,13 @@ Turn rules are optional. If the file is absent or empty, route selection behaves
 - total_turn_delay_vehicle_minutes: total assigned turn delay multiplied by trips, after the assignment averaging step.
 - demand_weighted_travel_time_minutes: mean modeled trip travel time among served OD trips, including turn penalties, or link-volume-weighted mean in legacy mode.
 - network_capacity_availability: link-weighted capacity availability, not end-to-end maximum flow.
+- network_topology.weakly_connected_components: connected components after treating roads as undirected links.
+- network_topology.strongly_connected_components: maximal sets of zones mutually reachable using directed roads.
+- network_topology.bridge_road_ids: road records whose removal disconnects their undirected weak component; parallel roads are evaluated independently.
+- network_topology.articulation_zone_ids: zones whose removal increases the number of undirected connected components.
+- network_topology.isolated_zones: zones with no incident road records.
+
+Topology fields describe static declared structure. They do not account for capacity, assigned flow, current events, turn restrictions, signal operation, or a time-dependent closure. They must not be presented as operational criticality or a safety assessment.
 
 ## Limitations
 
@@ -36,4 +57,4 @@ The model is deterministic and simplified. Turn penalties are fixed values, not 
 
 ## Compatibility
 
-If od_demand.csv is absent or header-only, legacy link-demand mode is retained. If turn_restrictions.csv is absent or header-only, there are no turn rules. JSON schema version 1 remains; the new output fields are additive.
+If od_demand.csv is absent or header-only, legacy link-demand mode is retained. If turn_restrictions.csv is absent or header-only, there are no turn rules. JSON schema version 1 remains; network_topology is an additive top-level object.
