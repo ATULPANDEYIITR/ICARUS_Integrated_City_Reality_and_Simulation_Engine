@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+- Added a responsive local report dashboard with step playback, metric charts, directed network schematic, road filters, and CSV export.
+- Added browser-side report validation and automated Node.js tests.
+- Extended cross-platform CI to test the dashboard report module.
+
+
 ## [1.4.0] - 2026-12-29
 
 - Added static network topology diagnostics to JSON reports.

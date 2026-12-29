@@ -2,6 +2,12 @@
 
 This roadmap is based on the current C++17 command-line simulator, its CSV scenario loader, OD assignment engine, JSON reporting, CTest suite, and GitHub Actions workflow. Items are intentionally tied to urban-network simulation rather than generic enterprise modules.
 
+## Delivered in the current development branch
+
+- Added a responsive local browser report explorer for the existing ICARUS JSON contract.
+- Added dynamic step playback, metric trend charts, a directed network schematic, road filtering, and CSV export.
+- Kept the dashboard dependency-free and local-first; no report API or hosted database is introduced.
+
 ## Delivered in 1.4.0
 
 - Static directed strongly connected component analysis.
@@ -14,7 +20,7 @@ This roadmap is based on the current C++17 command-line simulator, its CSV scena
 
 | Priority | Area | Development opportunity | Expected engineering value |
 |---|---|---|---|
-| P0 | Testing / DevOps | Restore a fully green Ubuntu, Windows, and macOS CI matrix and document exact job outcomes. | Reliable cross-platform release gate. |
+| P0 | Testing / DevOps | Keep the full Ubuntu, Windows, and macOS CI matrix green, including dashboard module tests. | Reliable cross-platform release gate. |
 | P1 | Architecture | Add event-aware road criticality by comparing baseline and closure simulations. | Move from static topology flags to scenario-specific impact analysis. |
 | P1 | Algorithms | Add turn-aware reachability diagnostics. | Detect paths that are topologically connected but unusable under turn rules. |
 | P1 | Analytics | Rank closure scenarios by unserved OD demand and travel-time change. | Quantify network disruption impact without calling static bridges operationally critical. |
@@ -38,7 +44,8 @@ This roadmap is based on the current C++17 command-line simulator, its CSV scena
 | P2 | Analytics | Add batch scenario comparison and machine-readable deltas. | Compare interventions and disruptions consistently. |
 | P2 | Experiment management | Add deterministic run metadata, input hashes, and parameter provenance. | Make planning runs reproducible and auditable. |
 | P3 | API development | Add an optional local HTTP service around the existing engine library. | Integrate ICARUS with external planning tools without replacing the C++ core. |
-| P3 | Frontend engineering | Build a map-based scenario editor and report explorer. | Make scenario construction and result interpretation accessible. |
+| P2 | Frontend engineering | Extend the local report explorer with a scenario comparison workspace and accessible chart/graph interactions. | Make result interpretation and scenario comparison more effective. |
+| P3 | Frontend engineering | Build a map-based scenario editor after adding GeoJSON coordinates and CRS validation. | Make scenario construction and spatial result interpretation accessible. |
 | P3 | Database engineering | Evaluate optional SQLite scenario/run storage after file-based workflows have stable contracts. | Add experiment history without imposing a server database. |
 | P3 | Security | Add CodeQL/static-analysis workflow and documented input resource limits. | Improve code and input-surface assurance. |
 | P3 | DevOps | Add reproducible release packaging, checksums, and signed release artifacts. | Improve distribution and verification. |

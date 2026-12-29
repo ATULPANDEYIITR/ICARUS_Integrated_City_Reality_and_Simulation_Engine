@@ -42,6 +42,18 @@ OD routing scenario:
 
 Each report includes a top-level network_topology object. Strongly connected components preserve one-way road direction. Weak components, articulation zones, and bridge roads are calculated on an undirected view of the road network. These are structural diagnostics, not traffic-capacity, turn-restriction, disruption, or route-criticality predictions. See [Network analysis](docs/network-analysis.md).
 
+## Local report dashboard
+
+ICARUS includes a dependency-free browser dashboard for exploring generated JSON reports. Build a report with the CLI, then start a local static server from the repository root:
+
+~~~bash
+python -m http.server 8080 --directory web
+~~~
+
+Open http://localhost:8080, choose **Import report**, and select the JSON report produced by the CLI. The dashboard supports step-by-step playback, performance charts, a directed network schematic, topology indicators, road search and status filters, and filtered CSV export. For full instructions and supported report fields, see [Dashboard guide](web/README.md).
+
+The dashboard is a local report viewer, not a live simulation control plane. It does not submit report contents to a backend, and the browser UI does not require third-party JavaScript libraries.
+
 ## OD and turn inputs
 
 The optional od_demand.csv format is id,origin_zone,destination_zone,trips_per_hour. Each record must reference two different zones. Up to 10,000 records are supported.

@@ -1,0 +1,8 @@
+{
+  "name": "icarus-local-report-dashboard",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}
