@@ -1,4 +1,5 @@
 #include "icarus/report.hpp"
+#include "icarus/network_analysis.hpp"
 #include <fstream>
 #include <iomanip>
 #include <sstream>
@@ -14,13 +15,39 @@ std::string escape_json(const std::string& value){
         default:if(c<0x20){const char h[]="0123456789abcdef";out<<"\\u00"<<h[(c>>4)&15]<<h[c&15];}else out<<static_cast<char>(c);}
     }return out.str();
 }
+void write_string_array(std::ostringstream& out, const std::vector<std::string>& values){
+    out << '[';
+    for(std::size_t i=0;i<values.size();++i){
+        if(i!=0)out << ", ";
+        out << '"' << escape_json(values[i]) << '"';
+    }
+    out << ']';
+}
 }
 std::string to_json(const Scenario& s,const std::vector<StepMetrics>& results){
+    const auto topology = analyze_network_topology(s);
     std::ostringstream o;o<<std::fixed<<std::setprecision(4);
     o<<"{\n  \"engine\": \"ICARUS\",\n  \"schema_version\": 1,\n  \"scenario\": \""<<escape_json(s.name)<<"\",\n"
      <<"  \"demand_profile_source\": \""<<escape_json(s.demand_profile_source)<<"\",\n"
      <<"  \"od_assignment_enabled\": "<<(s.od_demands.empty()?"false":"true")<<",\n"
-     <<"  \"turn_restrictions_enabled\": "<<(s.turn_restrictions.empty()?"false":"true")<<",\n  \"steps\": [\n";
+     <<"  \"turn_restrictions_enabled\": "<<(s.turn_restrictions.empty()?"false":"true")<<",\n"
+     <<"  \"network_topology\": {\n"
+     <<"    \"analysis_scope\": \"static_network_topology\",\n"
+     <<"    \"zone_count\": "<<topology.zone_count<<",\n"
+     <<"    \"road_count\": "<<topology.road_count<<",\n"
+     <<"    \"weakly_connected_components\": "<<topology.weakly_connected_components<<",\n"
+     <<"    \"strongly_connected_components\": "<<topology.strongly_connected_components<<",\n"
+     <<"    \"largest_weak_component_zones\": "<<topology.largest_weak_component_zones<<",\n"
+     <<"    \"largest_strong_component_zones\": "<<topology.largest_strong_component_zones<<",\n"
+     <<"    \"isolated_zones\": "<<topology.isolated_zones<<",\n"
+     <<"    \"articulation_zone_count\": "<<topology.articulation_zone_count<<",\n"
+     <<"    \"articulation_zone_ids\": ";
+    write_string_array(o,topology.articulation_zone_ids);
+    o<<",\n    \"bridge_road_count\": "<<topology.bridge_road_count<<",\n"
+     <<"    \"bridge_road_ids\": ";
+    write_string_array(o,topology.bridge_road_ids);
+    o<<",\n    \"interpretation\": \"Strong components preserve road direction. Weak connectivity, bridge roads, and articulation zones use an undirected view. Structural indicators do not model traffic volume, capacity, turn restrictions, or scheduled disruptions.\"\n"
+     <<"  },\n  \"steps\": [\n";
     for(std::size_t i=0;i<results.size();++i){const auto& m=results[i];
         o<<"    {\n      \"step\": "<<m.step<<",\n      \"hour\": "<<m.hour<<",\n      \"population\": "<<m.population<<",\n      \"metrics\": {\n"
          <<"        \"demand_weighted_travel_time_minutes\": "<<m.demand_weighted_travel_time_minutes<<",\n"
