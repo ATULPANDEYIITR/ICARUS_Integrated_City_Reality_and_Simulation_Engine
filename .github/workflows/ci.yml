@@ -35,3 +35,6 @@ jobs:
 
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Test browser dashboard modules
+        run: npm test --prefix web
